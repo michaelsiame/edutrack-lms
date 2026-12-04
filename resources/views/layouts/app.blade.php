@@ -136,6 +136,7 @@
 
     @stack('styles')
     <script>document.documentElement.classList.add('js-enabled');</script>
+    <script src="{{ asset('js/password-toggle.js') }}?v=1" defer></script>
 </head>
 <body style="background: var(--od-bg);">
 

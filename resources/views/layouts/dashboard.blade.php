@@ -25,6 +25,7 @@
  <link rel="stylesheet" href="{{ asset('assets/css/polish.css') }}">
 
  @stack('styles')
+    <script src="{{ asset('js/password-toggle.js') }}?v=1" defer></script>
 </head>
 <body class="font-sans antialiased text-gray-800 dark:bg-gray-900 dark:text-gray-100 transition-colors duration-200" style="background: var(--od-bg);">
  <div class="flex h-screen overflow-hidden">
