@@ -265,6 +265,7 @@ class TranscriptController extends Controller
         $pdf->setPrintHeader(false);
         $pdf->setPrintFooter(false);
         $pdf->SetMargins(12, 12, 12);
+        $pdf->setCellPaddings(1.6, 0, 1.6, 0);
         $pdf->SetAutoPageBreak(true, 12);
         $pdf->AddPage();
 
@@ -386,7 +387,7 @@ class TranscriptController extends Controller
             if ($enrollment['certificate_number']) {
                 $meta .= ' | Cert: ' . $enrollment['certificate_number'];
             }
-            $pdf->Cell(176, 5, $meta, 'LR', 1, 'L', true);
+            $pdf->Cell(176, 6, $meta, 'LR', 1, 'L', true);
 
             // Assessment table
             $pdf->SetFillColor(...$navy);
@@ -395,7 +396,7 @@ class TranscriptController extends Controller
             $cols = [18, 64, 22, 18, 18, 16, 20];
             $headers = ['Code', 'Module / Assessment', 'Type', 'Score', 'Max', '%', 'Grade'];
             foreach ($headers as $i => $h) {
-                $pdf->Cell($cols[$i], 6, $h, 1, 0, 'C', true);
+                $pdf->Cell($cols[$i], 7, $h, 1, 0, 'C', true);
             }
             $pdf->Ln();
 
@@ -408,12 +409,12 @@ class TranscriptController extends Controller
                 } else {
                     $pdf->SetFillColor(255, 255, 255);
                 }
-                $pdf->Cell($cols[0], 5.5, $assessment['code'], 1, 0, 'C', true);
-                $pdf->Cell($cols[1], 5.5, $assessment['title'], 1, 0, 'L', true);
-                $pdf->Cell($cols[2], 5.5, $assessment['type'], 1, 0, 'L', true);
-                $pdf->Cell($cols[3], 5.5, $assessment['score'], 1, 0, 'C', true);
-                $pdf->Cell($cols[4], 5.5, $assessment['max'], 1, 0, 'C', true);
-                $pdf->Cell($cols[5], 5.5, $assessment['percentage'], 1, 0, 'C', true);
+                $pdf->Cell($cols[0], 6.5, $assessment['code'], 1, 0, 'C', true);
+                $pdf->Cell($cols[1], 6.5, $assessment['title'], 1, 0, 'L', true);
+                $pdf->Cell($cols[2], 6.5, $assessment['type'], 1, 0, 'L', true);
+                $pdf->Cell($cols[3], 6.5, $assessment['score'], 1, 0, 'C', true);
+                $pdf->Cell($cols[4], 6.5, $assessment['max'], 1, 0, 'C', true);
+                $pdf->Cell($cols[5], 6.5, $assessment['percentage'], 1, 0, 'C', true);
 
                 $grade = $assessment['grade'];
                 $gradeColor = match ($grade) {
@@ -425,7 +426,7 @@ class TranscriptController extends Controller
                 };
                 $pdf->SetTextColor(...$gradeColor);
                 $pdf->SetFont('helvetica', 'B', 8);
-                $pdf->Cell($cols[6], 5.5, $grade, 1, 0, 'C', true);
+                $pdf->Cell($cols[6], 6.5, $grade, 1, 0, 'C', true);
                 $pdf->SetTextColor(0, 0, 0);
                 $pdf->SetFont('helvetica', '', 8);
                 $pdf->Ln();
@@ -438,7 +439,7 @@ class TranscriptController extends Controller
             $footerText = $enrollment['status'] === 'Completed'
                 ? 'Final Grade: ' . $enrollment['final_grade'] . ' (' . $enrollment['final_score'] . ')'
                 : 'Status: ' . $enrollment['status'] . ' (' . $enrollment['final_score'] . ')';
-            $pdf->Cell(176, 6, $footerText, 1, 0, 'L', true);
+            $pdf->Cell(176, 7, $footerText, 1, 0, 'L', true);
             $pdf->SetTextColor(0, 0, 0);
             $pdf->Ln(10);
         }
@@ -450,8 +451,8 @@ class TranscriptController extends Controller
         $pdf->SetFont('helvetica', '', 8);
         $pdf->SetTextColor(0, 0, 0);
         foreach (TevetaGrade::scale() as [$grade, $range]) {
-            $pdf->Cell(45, 5, $grade, 1, 0, 'C');
-            $pdf->Cell(45, 5, $range, 1, 1, 'C');
+            $pdf->Cell(45, 6, $grade, 1, 0, 'C');
+            $pdf->Cell(45, 6, $range, 1, 1, 'C');
         }
         $pdf->Ln(6);
 
@@ -464,7 +465,29 @@ class TranscriptController extends Controller
         $pdf->SetTextColor(100, 100, 100);
         $pdf->MultiCell(120, 4, "This transcript is an official record of academic achievement issued by {$data['institution_name']}. It certifies that the above-named student has completed the listed modules and assessments to the standard indicated.", 0, 'L');
         $pdf->SetFont('helvetica', '', 7);
-        $pdf->Cell(0, 4, 'Verify at: ' . url('/certificates/verify') . ' | Ref: ' . $data['transcript_ref'], 0, 1, 'L');
+        $pdf->Cell(0, 4, 'Transcript Ref: ' . $data['transcript_ref'], 0, 1, 'L');
+
+        // ===== SIGNATURE (the Director, as on the certificate and letters) =====
+        $sig = public_path('assets/images/cert-signatures/director-signature.png');
+        $pdf->Ln(6);
+        if (is_file($sig)) {
+            if ($pdf->GetY() + 26 > $pdf->getPageHeight() - 12) {
+                $pdf->AddPage();
+            }
+            [$pxW, $pxH] = getimagesize($sig);
+            $h = 13.0;
+            $pdf->Image($sig, 12, $pdf->GetY(), $h * $pxW / $pxH, $h, 'PNG', '', '', false, 300);
+            $pdf->SetY($pdf->GetY() + $h + 1);
+        }
+        $pdf->SetDrawColor(0, 0, 0);
+        $pdf->SetLineWidth(0.2);
+        $pdf->Line(12, $pdf->GetY(), 72, $pdf->GetY());
+        $pdf->Ln(1);
+        $pdf->SetFont('helvetica', 'B', 9);
+        $pdf->SetTextColor(0, 0, 0);
+        $pdf->Cell(0, 5, 'Director', 0, 1, 'L');
+        $pdf->SetFont('helvetica', '', 8);
+        $pdf->Cell(0, 4, $data['institution_name'], 0, 1, 'L');
 
         return $pdf->Output('', 'S');
     }

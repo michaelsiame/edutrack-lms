@@ -16,7 +16,7 @@ body { font-family: Georgia, serif; color: #000; }
 <table cellpadding="0" cellspacing="0" width="100%">
     <tr>
         <td width="18%">@if(is_file(public_path('assets/images/certificate/edutrack-logo.png')))<img src="{{ public_path('assets/images/certificate/edutrack-logo.png') }}" width="70">@endif</td>
-        <td width="82%"><span style="font-size: 17px; font-weight: bold;">EDUTRACK COMPUTER TRAINING COLLEGE</span><br><span style="font-size: 10px;">A Skills Training College | Kalomo District, Southern Province<br>Tel: 0965992967 | 0770666937 | edutrackzambia@gmail.com</span></td>
+        <td width="82%"><span style="font-size: 15px; font-weight: bold;">EDUTRACK COMPUTER TRAINING COLLEGE</span><br><span style="font-size: 10px;">A Skills Training College | Kalomo District, Southern Province<br>Tel: 0965992967 | 0770666937 | edutrackzambia@gmail.com</span></td>
     </tr>
 </table>
 <table cellpadding="0" cellspacing="0" width="100%"><tr><td style="border-bottom: 1px solid #000; height: 6px;"></td></tr><tr><td style="height: 14px;"></td></tr></table>

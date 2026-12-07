@@ -13,6 +13,8 @@ class AcceptanceLetterService
     private const PAGE_W = 210;
     private const PAGE_H = 297;
     private const MARGIN = 15;
+    /** Fee-table row height (mm). */
+    private const ROW_H = 6.0;
 
     /** Accommodation is charged by the month; a term is three months. */
     public const ACCOMMODATION_PER_MONTH = 500;
@@ -164,8 +166,8 @@ class AcceptanceLetterService
         $pdf->SetFont('helvetica', 'B', 10.5);
         $pdf->Cell(0, 4.2, 'APPLICANT DETAILS', 0, 1, 'L');
         $pdf->SetFont('helvetica', '', 10.5);
-        $pdf->Cell(0, 5.0, 'Full Name: ...........................................................................................', 0, 1, 'L');
-        $pdf->Cell(0, 5.0, 'NRC No: ..............................................   Phone: ..............................', 0, 1, 'L');
+        $pdf->Cell(0, 4.6, 'Full Name: ...........................................................................................', 0, 1, 'L');
+        $pdf->Cell(0, 4.6, 'NRC No: ..............................................   Phone: ..............................', 0, 1, 'L');
         $pdf->Ln(0.6);
 
         $pdf->SetFont('helvetica', 'B', 10.5);
@@ -182,33 +184,33 @@ class AcceptanceLetterService
         $pdf->SetFont('helvetica', '', 10.5);
         $pdf->Cell(0, 4.2, 'Mode of Study: [  ] Physical    [  ] Online        Duration: ' . $duration, 0, 1, 'L');
         $pdf->Cell(0, 4.2, 'Commencement Date: ......................................', 0, 1, 'L');
-        $pdf->Ln(1.0);
+        $pdf->Ln(0.6);
 
         $pdf->SetFont('helvetica', 'B', 11);
         $pdf->Cell(0, 5.0, 'FEES INFORMATION', 0, 1, 'L');
         $pdf->Ln(0.4);
 
         $this->drawFeeTable($pdf, 'DAY SCHOOL', $feeSnapshot['day'] ?? [], false);
-        $pdf->Ln(1.6);
+        $pdf->Ln(1.0);
         $this->drawFeeTable($pdf, 'WITH ACCOMMODATION', $feeSnapshot['boarding'] ?? [], true);
-        $pdf->Ln(1.8);
+        $pdf->Ln(1.2);
 
         $pdf->SetFont('helvetica', 'B', 10.5);
         $pdf->Cell(0, 4.2, 'Payment can be made in cash or through:', 0, 1, 'L');
         $pdf->SetFont('helvetica', '', 10.5);
         $pdf->Cell(0, 4.2, 'Bank: ACCESS BANK   |   Account Name: EDUTRACK COMPUTER TRAINING SCHOOL', 0, 1, 'L');
         $pdf->Cell(0, 4.2, 'Account Number: 0106509665016', 0, 1, 'L');
-        $pdf->Ln(2.2);
+        $pdf->Ln(1.2);
 
         $pdf->SetFont('helvetica', '', 10.5);
         $pdf->Cell(0, 4.2, 'Yours faithfully,', 0, 1, 'L');
-        $pdf->Ln(3.2);
+        $pdf->Ln(1.6);
         $pdf->SetFont('helvetica', 'B', 10.5);
         $pdf->Cell(0, 4.2, 'Admissions Officer', 0, 1, 'L');
         $pdf->SetFont('helvetica', '', 10.5);
         $pdf->Cell(0, 4.2, 'EDUTRACK COMPUTER TRAINING COLLEGE', 0, 1, 'L');
         $pdf->Cell(0, 4.2, 'NAME: ..............................    SIGN: ..............................', 0, 1, 'L');
-        $pdf->Ln(2.2);
+        $pdf->Ln(1.2);
 
         $this->drawConditionsBox($pdf);
     }
@@ -258,24 +260,24 @@ class AcceptanceLetterService
 
         $pdf->SetFont('helvetica', 'B', 14);
         $pdf->Cell(0, 6.2, 'LETTER OF ACCEPTANCE', 0, 1, 'C');
-        $pdf->Ln(1.1);
+        $pdf->Ln(0.5);
 
         $pdf->SetFont('helvetica', '', 11);
         $pdf->Cell(0, 4.7, 'Date: ' . $letter->issued_date->format('d/m/Y'), 0, 1, 'R');
         $pdf->Cell(0, 4.7, 'Ref No: ' . $letter->reference_no, 0, 1, 'R');
-        $pdf->Ln(1.1);
+        $pdf->Ln(0.5);
 
         $pdf->SetFont('helvetica', 'B', 11);
         $pdf->Cell(0, 4.7, 'RE: OFFER OF ADMISSION', 0, 1, 'L');
-        $pdf->Ln(1.1);
+        $pdf->Ln(0.5);
 
         $pdf->SetFont('helvetica', '', 11);
         $pdf->Cell(0, 4.7, 'Dear ' . $letter->student_name . ',', 0, 1, 'L');
-        $pdf->Ln(1.1);
+        $pdf->Ln(0.5);
 
         $pdf->SetFont('helvetica', '', 11);
         $pdf->MultiCell(0, 4.7, 'We are pleased to inform you that your application to study at EDUTRACK COMPUTER TRAINING COLLEGE has been SUCCESSFULLY ACCEPTED.', 0, 'L');
-        $pdf->Ln(1.1);
+        $pdf->Ln(0.5);
 
         $pdf->Cell(0, 4.7, 'You have been offered admission into the following programme:', 0, 1, 'L');
         $pdf->Ln(0.6);
@@ -288,7 +290,7 @@ class AcceptanceLetterService
         $isOnline = $letter->mode === 'Online';
         $pdf->Cell(0, 4.7, 'Mode of Study: [' . ($isPhysical ? 'X' : ' ') . '] Physical    [' . ($isOnline ? 'X' : ' ') . '] Online        Duration: ' . $letter->duration, 0, 1, 'L');
         $pdf->Cell(0, 4.7, 'Commencement Date: ' . ($letter->commencement_date?->format('d/m/Y') ?: '______________'), 0, 1, 'L');
-        $pdf->Ln(1.7);
+        $pdf->Ln(1.2);
 
         $pdf->SetFont('helvetica', 'B', 12);
         $pdf->Cell(0, 5.5, 'FEES INFORMATION', 0, 1, 'L');
@@ -297,12 +299,12 @@ class AcceptanceLetterService
         $withAccommodation = !$isOnline && !empty($letter->fee_snapshot['boarding']);
         if ($withAccommodation) {
             $this->drawFeeTable($pdf, 'DAY SCHOOL', $letter->fee_snapshot['day'] ?? [], false);
-            $pdf->Ln(2.2);
+            $pdf->Ln(1.4);
             $this->drawFeeTable($pdf, 'WITH ACCOMMODATION', $letter->fee_snapshot['boarding'], true);
         } else {
             $this->drawFeeTable($pdf, $isOnline ? 'ONLINE STUDY' : 'FEES', $letter->fee_snapshot['day'] ?? [], false);
         }
-        $pdf->Ln(2.8);
+        $pdf->Ln(2.0);
 
         $pdf->SetFont('helvetica', 'B', 11);
         $pdf->Cell(0, 4.7, 'Payment can be made in cash or through:', 0, 1, 'L');
@@ -340,11 +342,14 @@ class AcceptanceLetterService
 
         $hasTerms = array_is_list($fees);
 
+        // Room between the text and the cell borders
+        $pdf->setCellPaddings(1.6, 0, 1.6, 0);
         if ($hasTerms) {
             $this->drawTermFeeTable($pdf, $fees, $isBoarding);
         } else {
             $this->drawSingleFeeTable($pdf, $fees);
         }
+        $pdf->setCellPaddings(0, 0, 0, 0);
 
         if ($isBoarding && $this->hasItem($fees, self::ACCOMMODATION_ITEM)) {
             $pdf->SetFont('helvetica', '', 9);
@@ -378,18 +383,18 @@ class AcceptanceLetterService
         $colWidth = (self::PAGE_W - self::MARGIN * 2) / 2;
         $pdf->SetFont('helvetica', 'B', 10);
         $pdf->SetFillColor(230, 230, 230);
-        $pdf->Cell($colWidth, 5.4, 'Item', 1, 0, 'L', true);
-        $pdf->Cell($colWidth, 5.4, 'Amount (ZMW)', 1, 1, 'R', true);
+        $pdf->Cell($colWidth, self::ROW_H, 'Item', 1, 0, 'L', true);
+        $pdf->Cell($colWidth, self::ROW_H, 'Amount (ZMW)', 1, 1, 'R', true);
 
         $pdf->SetFont('helvetica', '', 10);
         foreach ($lineItems as $item => $amount) {
-            $pdf->Cell($colWidth, 5.4, $item, 1, 0, 'L');
-            $pdf->Cell($colWidth, 5.4, number_format((float) $amount, 2), 1, 1, 'R');
+            $pdf->Cell($colWidth, self::ROW_H, $item, 1, 0, 'L');
+            $pdf->Cell($colWidth, self::ROW_H, number_format((float) $amount, 2), 1, 1, 'R');
         }
 
         $pdf->SetFont('helvetica', 'B', 10);
-        $pdf->Cell($colWidth, 5.4, 'Total', 1, 0, 'L', true);
-        $pdf->Cell($colWidth, 5.4, number_format((float) ($fees['Total'] ?? 0), 2), 1, 1, 'R', true);
+        $pdf->Cell($colWidth, self::ROW_H, 'Total', 1, 0, 'L', true);
+        $pdf->Cell($colWidth, self::ROW_H, number_format((float) ($fees['Total'] ?? 0), 2), 1, 1, 'R', true);
     }
 
     /**
@@ -404,12 +409,12 @@ class AcceptanceLetterService
 
         $pdf->SetFont('helvetica', 'B', 9);
         $pdf->SetFillColor(230, 230, 230);
-        $pdf->Cell($itemWidth, 5.4, 'Item', 1, 0, 'L', true);
+        $pdf->Cell($itemWidth, self::ROW_H, 'Item', 1, 0, 'L', true);
         foreach ($terms as $i => $term) {
             $label = $term['term'] ?? ('Term ' . ($i + 1));
-            $pdf->Cell($termWidth, 5.4, $label, 1, 0, 'C', true);
+            $pdf->Cell($termWidth, self::ROW_H, $label, 1, 0, 'C', true);
         }
-        $pdf->Cell($itemWidth, 5.4, 'Total (ZMW)', 1, 1, 'R', true);
+        $pdf->Cell($itemWidth, self::ROW_H, 'Total (ZMW)', 1, 1, 'R', true);
 
         $lineItemKeys = $this->collectLineItemKeys($terms);
         $pdf->SetFont('helvetica', '', 9);
@@ -418,26 +423,26 @@ class AcceptanceLetterService
             if ($key === 'Total') {
                 continue;
             }
-            $pdf->Cell($itemWidth, 5.4, $key, 1, 0, 'L');
+            $pdf->Cell($itemWidth, self::ROW_H, $key, 1, 0, 'L');
             $rowTotal = 0;
             foreach ($terms as $term) {
                 $amount = $term[$key] ?? 0;
                 $rowTotal += (float) $amount;
-                $pdf->Cell($termWidth, 5.4, $amount ? number_format((float) $amount, 2) : '—', 1, 0, 'R');
+                $pdf->Cell($termWidth, self::ROW_H, $amount ? number_format((float) $amount, 2) : '—', 1, 0, 'R');
             }
-            $pdf->Cell($itemWidth, 5.4, number_format($rowTotal, 2), 1, 1, 'R');
+            $pdf->Cell($itemWidth, self::ROW_H, number_format($rowTotal, 2), 1, 1, 'R');
         }
 
         // Total row
         $pdf->SetFont('helvetica', 'B', 9);
-        $pdf->Cell($itemWidth, 5.4, 'Total', 1, 0, 'L', true);
+        $pdf->Cell($itemWidth, self::ROW_H, 'Total', 1, 0, 'L', true);
         $grandTotal = 0;
         foreach ($terms as $term) {
             $termTotal = $term['Total'] ?? array_sum(array_diff_key($term, ['term' => true]));
             $grandTotal += (float) $termTotal;
-            $pdf->Cell($termWidth, 5.4, number_format((float) $termTotal, 2), 1, 0, 'R', true);
+            $pdf->Cell($termWidth, self::ROW_H, number_format((float) $termTotal, 2), 1, 0, 'R', true);
         }
-        $pdf->Cell($itemWidth, 5.4, number_format($grandTotal, 2), 1, 1, 'R', true);
+        $pdf->Cell($itemWidth, self::ROW_H, number_format($grandTotal, 2), 1, 1, 'R', true);
     }
 
     /**
@@ -507,11 +512,13 @@ class AcceptanceLetterService
         $pdf->SetDrawColor(0, 0, 0);
         $pdf->SetLineWidth(0.3);
 
+        $pdf->SetY($boxY + 1.5);
         foreach ($conditions as $condition) {
-            $pdf->MultiCell(self::PAGE_W - self::MARGIN * 2 - 4, 4.9, $condition, 0, 'L');
+            $pdf->SetX(self::MARGIN + 2.5);
+            $pdf->MultiCell(self::PAGE_W - self::MARGIN * 2 - 5, 4.4, $condition, 0, 'L');
         }
 
-        $boxH = $pdf->GetY() - $boxY;
+        $boxH = $pdf->GetY() + 1.5 - $boxY;
         $pdf->Rect(self::MARGIN, $boxY, self::PAGE_W - self::MARGIN * 2, $boxH, 'D');
     }
 
