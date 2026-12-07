@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
 use App\Models\Enrollment;
+use App\Models\User;
 use App\Models\SystemSetting;
 use App\Services\CertificateService;
 use App\Support\TevetaGrade;
@@ -26,7 +27,20 @@ class TranscriptController extends Controller
      */
     public function download()
     {
-        $user = auth()->user();
+        return $this->pdfResponse(auth()->user());
+    }
+
+    /**
+     * Admin: download any student's transcript, e.g. for a student taught in
+     * class who never signs in.
+     */
+    public function forStudent(User $user)
+    {
+        return $this->pdfResponse($user);
+    }
+
+    protected function pdfResponse(User $user)
+    {
         $data = $this->buildTranscriptData($user);
 
         $pdf = $this->generateTcpdf($data);
@@ -48,9 +62,11 @@ class TranscriptController extends Controller
         $studentId = $student?->id;
 
         $enrollments = Enrollment::where('user_id', $user->id)
-            ->whereIn('enrollment_status', ['Completed', 'In Progress'])
-            ->with(['course', 'certificate', 'course.modules.lessons', 'course.assignments.lesson', 'course.quizzes.lesson'])
-            ->orderByRaw("FIELD(enrollment_status, 'Completed', 'In Progress')")
+            ->where(fn ($q) => $q->whereIn('enrollment_status', ['Completed', 'In Progress'])
+                // A student marked in class may still be "Enrolled" while the marks go in
+                ->orWhere(fn ($q) => $q->where('enrollment_status', 'Enrolled')->whereHas('moduleMarks')))
+            ->with(['course', 'certificate', 'moduleMarks', 'course.modules.lessons', 'course.assignments.lesson', 'course.quizzes.lesson'])
+            ->orderByRaw("CASE WHEN enrollment_status = 'Completed' THEN 0 ELSE 1 END")
             ->orderBy('enrolled_at', 'desc')
             ->get();
 
@@ -91,106 +107,127 @@ class TranscriptController extends Controller
                 $moduleCodeById[$module->id] = 'M' . str_pad((string) ($i + 1), 2, '0', STR_PAD_LEFT);
             }
 
-            // Build assessment rows from EVERY assignment and quiz in the course
-            // (not only lesson-linked ones), using the BEST score per item so the
-            // breakdown reconciles with the weighted final grade.
-            $rowsByCode = [];          // code => [rows]
-            $assessedModuleIds = [];   // module ids that have at least one assessment
-
-            $codeFor = function ($lesson) use ($moduleCodeById) {
-                $modId = $lesson?->module_id;
-                return ($modId && isset($moduleCodeById[$modId])) ? $moduleCodeById[$modId] : 'GEN';
-            };
-
-            foreach ($course->assignments as $assignment) {
-                $submission = $studentId
-                    ? $assignment->submissions()
-                        ->where('student_id', $studentId)
-                        ->whereNotNull('points_earned')
-                        ->orderByDesc('points_earned')
-                        ->first()
-                    : null;
-                $has = $submission !== null;
-                $max = $assignment->max_points ?: 100;
-                $pct = $has && $max > 0 ? round(($submission->points_earned / $max) * 100, 1) : 0;
-                $code = $codeFor($assignment->lesson);
-                if ($code !== 'GEN') { $assessedModuleIds[$assignment->lesson->module_id] = true; }
-                $prefix = $assignment->lesson?->title ? $assignment->lesson->title . ' — ' : '';
-                $rowsByCode[$code][] = [
-                    'code' => $code,
-                    'title' => $prefix . $assignment->title,
-                    'type' => 'Assignment',
-                    'score' => $has ? round($submission->points_earned, 1) : '-',
-                    'max' => $max,
-                    'percentage' => $has ? $pct . '%' : '-',
-                    'grade' => $has ? TevetaGrade::for($pct) : '-',
-                    'credits' => '-',
-                ];
-            }
-
-            foreach ($course->quizzes as $quiz) {
-                $attempt = $studentId
-                    ? $quiz->attempts()
-                        ->where('student_id', $studentId)
-                        ->whereIn('status', ['Graded', 'Submitted'])
-                        ->orderByDesc('score')
-                        ->first()
-                    : null;
-                $has = $attempt !== null;
-                $pct = $has ? round($attempt->score, 1) : 0;
-                $code = $codeFor($quiz->lesson);
-                if ($code !== 'GEN') { $assessedModuleIds[$quiz->lesson->module_id] = true; }
-                $prefix = $quiz->lesson?->title ? $quiz->lesson->title . ' — ' : '';
-                $rowsByCode[$code][] = [
-                    'code' => $code,
-                    'title' => $prefix . $quiz->title,
-                    'type' => $quiz->quiz_type ?? 'Quiz',
-                    'score' => $has ? round($attempt->score, 1) : '-',
-                    'max' => 100,
-                    'percentage' => $has ? $pct . '%' : '-',
-                    'grade' => $has ? TevetaGrade::for($pct) : '-',
-                    'credits' => '-',
-                ];
-            }
-
-            // Modules with no assessments at all: show a completion/progress row.
-            foreach ($courseModules as $module) {
-                if (isset($assessedModuleIds[$module->id])) {
-                    continue;
+            $sheetMarks = $enrollment->moduleMarks->keyBy('module_id');
+            if ($sheetMarks->isNotEmpty()) {
+                // Marked in class: one row per module, from the course mark sheet
+                $modules = [];
+                foreach ($courseModules as $module) {
+                    $mark = $sheetMarks->get($module->id);
+                    $score = $mark ? round((float) $mark->score, 1) : null;
+                    $modules[] = [
+                        'code' => $moduleCodeById[$module->id],
+                        'title' => $module->title,
+                        'type' => 'Module',
+                        'score' => $score ?? '-',
+                        'max' => 100,
+                        'percentage' => $score !== null ? $score . '%' : '-',
+                        'grade' => $score !== null ? TevetaGrade::for($score) : '-',
+                        'credits' => $moduleCredits,
+                    ];
                 }
-                $lessonProgress = $studentId
-                    ? \App\Models\LessonProgress::where('enrollment_id', $enrollment->id)
-                        ->whereIn('lesson_id', $module->lessons->pluck('id'))
-                        ->get()
-                    : collect();
-                $completedLessons = $lessonProgress->where('status', 'Completed')->unique('lesson_id')->count();
-                $totalLessons = $module->lessons->count();
-                $progress = $totalLessons > 0 ? min(100, round(($completedLessons / $totalLessons) * 100, 1)) : 0;
-                // Lessons finished, not a mark, so no grade for these rows.
-                $grade = $progress >= 100 ? 'Done' : '-';
+            } else {
+                // Build assessment rows from EVERY assignment and quiz in the course
+                // (not only lesson-linked ones), using the BEST score per item so the
+                // breakdown reconciles with the weighted final grade.
+                $rowsByCode = [];          // code => [rows]
+                $assessedModuleIds = [];   // module ids that have at least one assessment
 
-                $rowsByCode[$moduleCodeById[$module->id]][] = [
-                    'code' => $moduleCodeById[$module->id],
-                    'title' => $module->title,
-                    'type' => 'Module',
-                    'score' => $progress,
-                    'max' => 100,
-                    'percentage' => $progress . '%',
-                    'grade' => $grade,
-                    'credits' => $moduleCredits,
-                ];
-            }
+                $codeFor = function ($lesson) use ($moduleCodeById) {
+                    $modId = $lesson?->module_id;
+                    return ($modId && isset($moduleCodeById[$modId])) ? $moduleCodeById[$modId] : 'GEN';
+                };
 
-            // Flatten in module order, with non-module (GEN) assessments last.
-            $modules = [];
-            foreach ($courseModules as $module) {
-                $code = $moduleCodeById[$module->id];
-                if (!empty($rowsByCode[$code])) {
-                    $modules = array_merge($modules, $rowsByCode[$code]);
+                foreach ($course->assignments as $assignment) {
+                    $submission = $studentId
+                        ? $assignment->submissions()
+                            ->where('student_id', $studentId)
+                            ->whereNotNull('points_earned')
+                            ->orderByDesc('points_earned')
+                            ->first()
+                        : null;
+                    $has = $submission !== null;
+                    $max = $assignment->max_points ?: 100;
+                    $pct = $has && $max > 0 ? round(($submission->points_earned / $max) * 100, 1) : 0;
+                    $code = $codeFor($assignment->lesson);
+                    if ($code !== 'GEN') { $assessedModuleIds[$assignment->lesson->module_id] = true; }
+                    $prefix = $assignment->lesson?->title ? $assignment->lesson->title . ' — ' : '';
+                    $rowsByCode[$code][] = [
+                        'code' => $code,
+                        'title' => $prefix . $assignment->title,
+                        'type' => 'Assignment',
+                        'score' => $has ? round($submission->points_earned, 1) : '-',
+                        'max' => $max,
+                        'percentage' => $has ? $pct . '%' : '-',
+                        'grade' => $has ? TevetaGrade::for($pct) : '-',
+                        'credits' => '-',
+                    ];
                 }
-            }
-            if (!empty($rowsByCode['GEN'])) {
-                $modules = array_merge($modules, $rowsByCode['GEN']);
+
+                foreach ($course->quizzes as $quiz) {
+                    $attempt = $studentId
+                        ? $quiz->attempts()
+                            ->where('student_id', $studentId)
+                            ->whereIn('status', ['Graded', 'Submitted'])
+                            ->orderByDesc('score')
+                            ->first()
+                        : null;
+                    $has = $attempt !== null;
+                    $pct = $has ? round($attempt->score, 1) : 0;
+                    $code = $codeFor($quiz->lesson);
+                    if ($code !== 'GEN') { $assessedModuleIds[$quiz->lesson->module_id] = true; }
+                    $prefix = $quiz->lesson?->title ? $quiz->lesson->title . ' — ' : '';
+                    $rowsByCode[$code][] = [
+                        'code' => $code,
+                        'title' => $prefix . $quiz->title,
+                        'type' => $quiz->quiz_type ?? 'Quiz',
+                        'score' => $has ? round($attempt->score, 1) : '-',
+                        'max' => 100,
+                        'percentage' => $has ? $pct . '%' : '-',
+                        'grade' => $has ? TevetaGrade::for($pct) : '-',
+                        'credits' => '-',
+                    ];
+                }
+
+                // Modules with no assessments at all: show a completion/progress row.
+                foreach ($courseModules as $module) {
+                    if (isset($assessedModuleIds[$module->id])) {
+                        continue;
+                    }
+                    $lessonProgress = $studentId
+                        ? \App\Models\LessonProgress::where('enrollment_id', $enrollment->id)
+                            ->whereIn('lesson_id', $module->lessons->pluck('id'))
+                            ->get()
+                        : collect();
+                    $completedLessons = $lessonProgress->where('status', 'Completed')->unique('lesson_id')->count();
+                    $totalLessons = $module->lessons->count();
+                    $progress = $totalLessons > 0 ? min(100, round(($completedLessons / $totalLessons) * 100, 1)) : 0;
+                    // Lessons finished, not a mark, so no grade for these rows.
+                    $grade = $progress >= 100 ? 'Done' : '-';
+
+                    $rowsByCode[$moduleCodeById[$module->id]][] = [
+                        'code' => $moduleCodeById[$module->id],
+                        'title' => $module->title,
+                        'type' => 'Module',
+                        'score' => $progress,
+                        'max' => 100,
+                        'percentage' => $progress . '%',
+                        'grade' => $grade,
+                        'credits' => $moduleCredits,
+                    ];
+                }
+
+                // Flatten in module order, with non-module (GEN) assessments last.
+                $modules = [];
+                foreach ($courseModules as $module) {
+                    $code = $moduleCodeById[$module->id];
+                    if (!empty($rowsByCode[$code])) {
+                        $modules = array_merge($modules, $rowsByCode[$code]);
+                    }
+                }
+                if (!empty($rowsByCode['GEN'])) {
+                    $modules = array_merge($modules, $rowsByCode['GEN']);
+                }
+
             }
 
             $enrollmentData[] = [

@@ -12,7 +12,12 @@
  <div class="mb-4 p-4 od-toast-danger">{{ session('error') }}</div>
  @endif
 
- <div class="flex justify-end mb-4">
+ <div class="flex justify-end gap-2 mb-4">
+ @if(request()->filled('course'))
+ <a href="{{ route('instructor.courses.marks', request('course')) }}" class="od-btn od-btn-secondary od-btn-sm">
+ <i class="fas fa-table mr-1"></i> Mark sheet
+ </a>
+ @endif
  <a href="{{ route('admin.enrollments.create') }}" class="od-btn od-btn-primary od-btn-sm">
  <i class="fas fa-user-plus mr-1"></i> Enrol a Student
  </a>
@@ -130,6 +135,11 @@
  <a href="{{ route('admin.enrollments.acceptance-letter', $enrollment) }}" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] text-secondary-600 hover:text-secondary-700 hover:bg-secondary-50 dark:hover:bg-secondary-900/20 rounded-lg mr-1" aria-label="Generate acceptance letter" title="Generate acceptance letter">
  <i class="fas fa-file-pdf" aria-hidden="true"></i>
  </a>
+ @if($enrollment->user)
+ <a href="{{ route('admin.users.transcript', $enrollment->user) }}" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] text-primary-600 hover:text-primary-700 hover:bg-primary-50 dark:hover:bg-primary-900/20 rounded-lg mr-1" aria-label="Download transcript for {{ $enrollment->user->full_name }}" title="Download transcript">
+ <i class="fas fa-scroll" aria-hidden="true"></i>
+ </a>
+ @endif
  @if($enrollment->certificate)
  <a href="{{ route('certificates.download', $enrollment->certificate) }}" target="_blank" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] text-success-600 hover:text-success-700 hover:bg-success-50 dark:hover:bg-success-900/20 rounded-lg mr-1" aria-label="Download certificate {{ $enrollment->certificate->certificate_number }}" title="Download certificate {{ $enrollment->certificate->certificate_number }}">
  <i class="fas fa-award" aria-hidden="true"></i>
@@ -208,7 +218,7 @@
  <div>
  @if($enrollment->has_recorded_marks)
  <label class="od-form-label">Grade</label>
- <input type="text" value="{{ $enrollment->final_grade !== null ? $enrollment->final_grade.'%' : '—' }}" readonly title="Worked out from the quizzes and assignments marked in EduTrack"
+ <input type="text" value="{{ $enrollment->final_grade !== null ? $enrollment->final_grade.'%' : '—' }}" readonly title="Worked out from the marks in EduTrack: the course mark sheet, or marked quizzes and assignments"
  class="od-input w-24 bg-gray-100 dark:bg-gray-800 cursor-not-allowed">
  <span class="block text-xs text-gray-500 mt-1">From marked work</span>
  @else

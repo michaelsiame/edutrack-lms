@@ -41,6 +41,9 @@
  <a href="{{ route('staff.courses.read', $course) }}" class="text-sm text-gray-600 hover:text-gray-800 dark:text-gray-300 font-medium">
  <i class="fas fa-book-open mr-1"></i>Read content
  </a>
+ <a href="{{ route('instructor.courses.marks', $course) }}" class="text-sm text-secondary-600 hover:text-secondary-700 font-medium">
+ <i class="fas fa-pen mr-1"></i>Mark sheet
+ </a>
  <a href="{{ route('instructor.courses.gradebook', $course) }}" class="text-sm text-secondary-600 hover:text-secondary-700 font-medium">
  <i class="fas fa-table mr-1"></i>Gradebook
  </a>

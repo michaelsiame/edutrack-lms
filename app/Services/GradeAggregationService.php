@@ -23,11 +23,41 @@ class GradeAggregationService
      */
     public function hasRecordedMarks(Enrollment $enrollment): bool
     {
-        return $this->quizComponent($enrollment) !== null || $this->assignmentComponent($enrollment) !== null;
+        return $enrollment->moduleMarks()->exists()
+            || $this->quizComponent($enrollment) !== null || $this->assignmentComponent($enrollment) !== null;
+    }
+
+    /**
+     * Module marks typed on the course mark sheet (students marked in class).
+     * Null when none are entered. Otherwise [average, marked, modules]: the
+     * average is set only once every module of the course has a mark, so a half
+     * marked student never shows a misleading grade.
+     */
+    public function moduleMarkSummary(Enrollment $enrollment): ?array
+    {
+        $marks = $enrollment->moduleMarks()->whereHas('module', fn ($q) => $q->where('course_id', $enrollment->course_id))->pluck('score');
+        if ($marks->isEmpty()) {
+            return null;
+        }
+        $modules = \App\Models\Module::where('course_id', $enrollment->course_id)->count();
+        $complete = $modules > 0 && $marks->count() >= $modules;
+
+        return [
+            'average' => $complete ? round($marks->avg(fn ($m) => (float) $m), 2) : null,
+            'marked' => $marks->count(),
+            'modules' => $modules,
+        ];
     }
 
     public function recalculateFinalGrade(Enrollment $enrollment): void
     {
+        // Marks from the mark sheet decide the grade when there are any
+        $sheet = $this->moduleMarkSummary($enrollment);
+        if ($sheet !== null) {
+            $enrollment->update(['final_grade' => $sheet['average']]);
+            return;
+        }
+
         $quizComponent = $this->quizComponent($enrollment);
         $assignmentComponent = $this->assignmentComponent($enrollment);
 

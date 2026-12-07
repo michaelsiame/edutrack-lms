@@ -194,6 +194,7 @@ Route::prefix('admin')->middleware(['auth', 'admin'])->name('admin.')->group(fun
     Route::put('/enrollments/{enrollment}', [App\Http\Controllers\Admin\EnrollmentController::class, 'update'])->name('enrollments.update');
     Route::delete('/enrollments/{enrollment}', [App\Http\Controllers\Admin\EnrollmentController::class, 'destroy'])->name('enrollments.destroy');
     Route::post('/enrollments/{enrollment}/certificate', [App\Http\Controllers\Admin\EnrollmentController::class, 'issueCertificate'])->name('enrollments.issue-certificate');
+    Route::get('/users/{user}/transcript', [App\Http\Controllers\Student\TranscriptController::class, 'forStudent'])->name('users.transcript');
     Route::get('/enrollments/{enrollment}/acceptance-letter', [App\Http\Controllers\Admin\EnrollmentController::class, 'generateAcceptanceLetter'])->name('enrollments.acceptance-letter');
     // Blank, printable CDF acceptance-letter templates (level = i | ii | iii)
     Route::get('/acceptance-letter/blank/{level}', [App\Http\Controllers\Admin\EnrollmentController::class, 'blankAcceptanceLetter'])
@@ -290,6 +291,9 @@ Route::prefix('instructor')->middleware(['auth', 'instructor'])->name('instructo
     Route::get('/progress', [InstructorDashboardController::class, 'progress'])->name('progress');
     Route::get('/analytics', [InstructorDashboardController::class, 'analytics'])->name('analytics');
     Route::get('/courses/{course}/gradebook', [InstructorDashboardController::class, 'gradebook'])->name('courses.gradebook');
+    // Mark sheet: one mark per module for students marked in class (admins and the course's instructor)
+    Route::get('/courses/{course}/marks', [App\Http\Controllers\Instructor\MarkSheetController::class, 'show'])->name('courses.marks');
+    Route::post('/courses/{course}/marks', [App\Http\Controllers\Instructor\MarkSheetController::class, 'update'])->name('courses.marks.update');
 
     // Intakes
     Route::get('/courses/{course}/intakes', [App\Http\Controllers\Instructor\IntakeController::class, 'index'])->name('courses.intakes.index');

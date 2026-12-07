@@ -228,8 +228,14 @@ class EnrollmentController extends Controller
         }
 
         // Check the mark before marking the course completed: a fail gets no certificate.
-        app(\App\Services\GradeAggregationService::class)->recalculateFinalGrade($enrollment);
+        $grades = app(\App\Services\GradeAggregationService::class);
+        $grades->recalculateFinalGrade($enrollment);
         $enrollment->refresh();
+        $sheet = $grades->moduleMarkSummary($enrollment);
+        if ($sheet !== null && $sheet['average'] === null) {
+            $missing = $sheet['modules'] - $sheet['marked'];
+            return back()->with('error', "{$enrollment->user?->full_name} has marks for {$sheet['marked']} of {$sheet['modules']} modules. Enter the other {$missing} on the course mark sheet first.");
+        }
         if ($enrollment->final_grade !== null && !TevetaGrade::passed((float) $enrollment->final_grade)) {
             return back()->with('error', "{$enrollment->user?->full_name} has {$enrollment->final_grade}%, below the TEVETA pass mark of " . TevetaGrade::PASS_MARK . '%. No certificate is issued for a fail.');
         }

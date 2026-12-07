@@ -74,6 +74,12 @@ class Enrollment extends Model
         return $this->hasOne(Certificate::class);
     }
 
+    /** Marks typed on the course mark sheet, one per module (in-class marking). */
+    public function moduleMarks()
+    {
+        return $this->hasMany(ModuleMark::class);
+    }
+
     public function payments()
     {
         return $this->hasMany(Payment::class);

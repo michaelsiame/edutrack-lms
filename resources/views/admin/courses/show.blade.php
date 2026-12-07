@@ -57,7 +57,8 @@
                     @foreach([
                         [route('instructor.courses.show', $course), 'fa-layer-group', 'var(--od-navy)', 'Build content', 'Add & edit modules and lessons'],
                         [route('staff.courses.read', $course), 'fa-book-open', 'var(--od-green)', 'Read / preview', 'See the course as a learner'],
-                        [route('instructor.courses.gradebook', $course), 'fa-table', 'var(--od-accent)', 'Gradebook', 'Marks across all students'],
+                        [route('instructor.courses.marks', $course), 'fa-pen', 'var(--od-accent)', 'Mark sheet', 'Enter marks for students taught in class'],
+                        [route('instructor.courses.gradebook', $course), 'fa-table', 'var(--od-accent)', 'Gradebook', 'Online quiz and assignment marks'],
                         [route('instructor.courses.intakes.index', $course), 'fa-calendar-alt', 'var(--od-navy)', 'Intakes', 'Manage cohorts & capacity'],
                         [route('instructor.live-sessions.index', $course), 'fa-video', 'var(--od-danger)', 'Live sessions', 'Schedule classes'],
                         [route('admin.enrollments.index').'?course='.$course->id, 'fa-user-graduate', 'var(--od-green)', 'Enrolments', 'Students on this course'],

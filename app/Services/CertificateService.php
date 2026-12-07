@@ -124,8 +124,15 @@ class CertificateService
             }
 
             // Recalculate final grade before issuing
-            app(GradeAggregationService::class)->recalculateFinalGrade($lockedEnrollment);
+            $grades = app(GradeAggregationService::class);
+            $grades->recalculateFinalGrade($lockedEnrollment);
             $lockedEnrollment->refresh();
+
+            // Marked on the mark sheet but not every module has a mark yet: no grade, no certificate.
+            $sheet = $grades->moduleMarkSummary($lockedEnrollment);
+            if ($sheet !== null && $sheet['average'] === null) {
+                return null;
+            }
 
             // Below the TEVETA pass mark is a fail: no certificate.
             if ($lockedEnrollment->final_grade !== null && !TevetaGrade::passed((float) $lockedEnrollment->final_grade)) {
