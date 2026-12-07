@@ -16,13 +16,13 @@
  <link rel="stylesheet" href="{{ asset('assets/fontawesome/css/all.min.css') }}">
 
  <!-- Tailwind CSS -->
- <link rel="stylesheet" href="{{ asset('assets/css/tailwind.css') }}">
- <link rel="stylesheet" href="{{ asset('assets/css/tokens.css') }}">
+ <link rel="stylesheet" href="{{ asset('assets/css/tailwind.css') }}?v={{ @filemtime(public_path('assets/css/tailwind.css')) }}">
+ <link rel="stylesheet" href="{{ asset('assets/css/tokens.css') }}?v={{ @filemtime(public_path('assets/css/tokens.css')) }}">
 
  <!-- Dashboard Custom CSS -->
- <link rel="stylesheet" href="{{ asset('assets/css/dashboard.css') }}">
- <link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}">
- <link rel="stylesheet" href="{{ asset('assets/css/polish.css') }}">
+ <link rel="stylesheet" href="{{ asset('assets/css/dashboard.css') }}?v={{ @filemtime(public_path('assets/css/dashboard.css')) }}">
+ <link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}?v={{ @filemtime(public_path('assets/css/student-design.css')) }}">
+ <link rel="stylesheet" href="{{ asset('assets/css/polish.css') }}?v={{ @filemtime(public_path('assets/css/polish.css')) }}">
 
  @stack('styles')
     <script src="{{ asset('js/password-toggle.js') }}?v=1" defer></script>
