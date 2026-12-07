@@ -65,4 +65,20 @@ class PaperworkTest extends TestCase
         $this->assertEquals(11400, AcceptanceLetterService::dayTotal($year));
         $this->assertEquals(5800, AcceptanceLetterService::dayTotal($s->sixMonthFeeStructure()));
     }
+
+    public function test_every_course_gets_the_standard_split_and_monthly_accommodation(): void
+    {
+        $three = AcceptanceLetterService::standardFeeStructure(3000, 12);
+        $this->assertEquals(['Tuition Fees' => 2700, 'Identity Card' => 50, 'Internet' => 100, 'Exam Fees' => 150, 'Total' => 3000], $three['day']);
+        $this->assertEquals(1500, $three['boarding']['Accommodation']);
+        $this->assertEquals(4500, $three['boarding']['Total']);
+        $this->assertSame('3 months', $three['duration']);
+
+        $short = AcceptanceLetterService::standardFeeStructure(850, 2);
+        $this->assertEquals(550, $short['day']['Tuition Fees']);
+        $this->assertEquals(500, $short['boarding']['Accommodation'], 'a part month counts as a month');
+        $this->assertEquals(1350, $short['boarding']['Total']);
+
+        $this->assertSame([], AcceptanceLetterService::standardFeeStructure(0, 8)['day']);
+    }
 }

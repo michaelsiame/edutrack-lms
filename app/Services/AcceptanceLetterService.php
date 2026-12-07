@@ -353,8 +353,15 @@ class AcceptanceLetterService
 
         if ($isBoarding && $this->hasItem($fees, self::ACCOMMODATION_ITEM)) {
             $pdf->SetFont('helvetica', '', 9);
-            $pdf->Cell(0, 4.4, 'Accommodation is K' . self::ACCOMMODATION_PER_MONTH . ' a month, K'
-                . number_format(self::accommodationPerTerm()) . ' for each three-month term.', 0, 1, 'L');
+            if ($hasTerms) {
+                $note = 'Accommodation is K' . self::ACCOMMODATION_PER_MONTH . ' a month, K'
+                    . number_format(self::accommodationPerTerm()) . ' for each three-month term.';
+            } else {
+                $months = (int) round(((float) $fees[self::ACCOMMODATION_ITEM]) / self::ACCOMMODATION_PER_MONTH);
+                $note = 'Accommodation is K' . self::ACCOMMODATION_PER_MONTH . ' a month'
+                    . ($months > 1 ? ', K' . number_format($months * self::ACCOMMODATION_PER_MONTH) . ' for the ' . $months . ' months of the course.' : '.');
+            }
+            $pdf->Cell(0, 4.4, $note, 0, 1, 'L');
         }
     }
 
@@ -602,13 +609,45 @@ class AcceptanceLetterService
         }
 
         $price = (float) ($course?->discount_price ?: $course?->price ?: 0);
+        $weeks = (int) ($course?->duration_weeks ?? 0);
 
-        return [
-            'type' => 'single',
-            'duration' => $course && $course->duration_weeks ? self::durationLabel((int) $course->duration_weeks) : null,
-            'day' => $price > 0 ? ['Course Fee' => $price, 'Total' => $price] : [],
-            'boarding' => [],
-        ];
+        return self::standardFeeStructure($price, $weeks);
+    }
+
+    /**
+     * The college's standard split for a course price: Identity Card K50,
+     * Internet K100, Exam Fees K150, the rest is tuition. With accommodation
+     * adds K500 for each month of the course (part months count as a month).
+     */
+    public static function standardFeeStructure(float $price, int $weeks): array
+    {
+        $duration = $weeks > 0 ? self::durationLabel($weeks) : null;
+        if ($price <= 0) {
+            return ['type' => 'single', 'duration' => $duration, 'day' => [], 'boarding' => []];
+        }
+
+        $extras = ['Identity Card' => 50, 'Internet' => 100, 'Exam Fees' => 150];
+        if ($price <= array_sum($extras)) {
+            $day = ['Tuition Fees' => $price, 'Total' => $price];
+        } else {
+            $day = ['Tuition Fees' => $price - array_sum($extras)] + $extras + ['Total' => $price];
+        }
+
+        $months = max(1, (int) ceil(max(1, $weeks) / 4));
+        $accommodation = self::ACCOMMODATION_PER_MONTH * $months;
+        $boarding = [];
+        foreach ($day as $item => $amount) {
+            if ($item === 'Total') {
+                continue;
+            }
+            $boarding[$item] = $amount;
+            if ($item === 'Identity Card' || ($item === 'Tuition Fees' && !isset($day['Identity Card']))) {
+                $boarding[self::ACCOMMODATION_ITEM] = $accommodation;
+            }
+        }
+        $boarding['Total'] = $price + $accommodation;
+
+        return ['type' => 'single', 'duration' => $duration, 'day' => $day, 'boarding' => $boarding];
     }
 
     /** The CDF fee table for a course length (12, 24 or 48 weeks), or null. */
