@@ -1,7 +1,7 @@
 @extends('layouts.dashboard')
 
-@section('title','Enrollments - Admin')
-@section('page_title','Enrollments')
+@section('title','Enrolments - Admin')
+@section('page_title','Enrolments')
 
 @section('content')
 <div class="max-w-6xl mx-auto">

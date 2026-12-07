@@ -34,7 +34,7 @@ class EnrollmentController extends Controller
             ->get(['id', 'first_name', 'last_name', 'email'])
             ->map(fn ($u) => [
                 'id' => $u->id,
-                'label' => trim($u->first_name . ' ' . $u->last_name) . ' — ' . $u->email,
+                'label' => trim($u->first_name . ' ' . $u->last_name) . ' · ' . $u->email,
             ]);
 
         return view('admin.enrollments.create', compact('courses', 'selectedCourse', 'users'));

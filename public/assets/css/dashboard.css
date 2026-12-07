@@ -193,3 +193,12 @@ button:active, a[role="button"]:active {
 }
 
 
+
+/* Pages start at the left edge, under the breadcrumb, and use the whole content area.
+   Many pages wrap themselves in "max-w-* mx-auto", which left a narrow column in the
+   middle with empty space on both sides. */
+main > [class*="max-w-"].mx-auto {
+    max-width: none;
+    margin-left: 0;
+    margin-right: 0;
+}

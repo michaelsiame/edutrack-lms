@@ -16,7 +16,7 @@
 
     <div class="od-card p-6">
         <p class="text-sm text-gray-500 dark:text-gray-400 mb-5">
-            Enrol a student directly — useful for in-person students. This skips the K150 registration-fee gate; record their payment afterwards to unlock the certificate.
+            Enrol a student directly, for example one who signs up at the office. They do not pay the K150 registration fee first. Record their payment afterwards to unlock the certificate.
         </p>
 
         <form action="{{ route('admin.enrollments.store') }}" method="POST" class="space-y-4">
@@ -57,9 +57,6 @@
                         </button>
                     </template>
                 </div>
-                <p x-show="selectedStudent && studentSearch" class="text-xs text-gray-400 mt-1">
-                    Selected student ID: <span x-text="selectedStudent"></span>
-                </p>
             </div>
 
             {{-- Searchable course selector --}}
