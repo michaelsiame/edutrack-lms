@@ -14,15 +14,24 @@ class AcceptanceLetterService
     private const PAGE_H = 297;
     private const MARGIN = 15;
 
+    /** Accommodation is charged by the month; a term is three months. */
+    public const ACCOMMODATION_PER_MONTH = 500;
+    public const MONTHS_PER_TERM = 3;
+    public const ACCOMMODATION_ITEM = 'Accommodation';
+
     /**
      * Generate (or reuse) an acceptance letter for an enrollment.
      * Reference numbers are sequential per calendar year: EDU-ADM-YY-####.
      */
-    public function generate(Enrollment $enrollment): AcceptanceLetter
+    public function generate(Enrollment $enrollment, ?string $commencementDate = null): AcceptanceLetter
     {
-        return DB::transaction(function () use ($enrollment) {
+        return DB::transaction(function () use ($enrollment, $commencementDate) {
             $existing = AcceptanceLetter::where('enrollment_id', $enrollment->id)->first();
             if ($existing) {
+                // The commencement date is entered each time the letter is printed.
+                if ($commencementDate) {
+                    $existing->update(['commencement_date' => $commencementDate]);
+                }
                 return $existing;
             }
 
@@ -30,7 +39,7 @@ class AcceptanceLetterService
             $user = $enrollment->user;
             $course = $enrollment->course;
 
-            $feeStructure = $course?->fee_structure ?: $this->defaultFeeStructure($course?->duration);
+            $feeStructure = $course?->fee_structure ?: $this->defaultFeeStructure($course);
             $feeSnapshot = $this->buildFeeSnapshot($feeStructure);
 
             $referenceNo = $this->generateReferenceNumber();
@@ -43,7 +52,7 @@ class AcceptanceLetterService
                 'course_title' => $course?->title ?? 'Unknown Course',
                 'mode' => $this->mapMode($enrollment->mode),
                 'duration' => $this->resolveDuration($course, $feeStructure),
-                'commencement_date' => $enrollment->start_date ?? $enrollment->enrolled_at ?? $issuedDate,
+                'commencement_date' => $commencementDate,
                 'fee_snapshot' => $feeSnapshot,
                 'issued_date' => $issuedDate,
                 'signed_by' => null,
@@ -181,7 +190,7 @@ class AcceptanceLetterService
 
         $this->drawFeeTable($pdf, 'DAY SCHOOL', $feeSnapshot['day'] ?? [], false);
         $pdf->Ln(1.6);
-        $this->drawFeeTable($pdf, 'BOARDING', $feeSnapshot['boarding'] ?? [], true);
+        $this->drawFeeTable($pdf, 'WITH ACCOMMODATION', $feeSnapshot['boarding'] ?? [], true);
         $pdf->Ln(1.8);
 
         $pdf->SetFont('helvetica', 'B', 10.5);
@@ -253,6 +262,7 @@ class AcceptanceLetterService
 
         $pdf->SetFont('helvetica', '', 11);
         $pdf->Cell(0, 4.7, 'Date: ' . $letter->issued_date->format('d/m/Y'), 0, 1, 'R');
+        $pdf->Cell(0, 4.7, 'Ref No: ' . $letter->reference_no, 0, 1, 'R');
         $pdf->Ln(1.1);
 
         $pdf->SetFont('helvetica', 'B', 11);
@@ -276,8 +286,7 @@ class AcceptanceLetterService
 
         $isPhysical = in_array($letter->mode, ['Physical', 'Hybrid'], true);
         $isOnline = $letter->mode === 'Online';
-        $pdf->Cell(0, 4.7, 'Mode of Study: [' . ($isPhysical ? 'X' : ' ') . '] Physical    [' . ($isOnline ? 'X' : ' ') . '] Online', 0, 1, 'L');
-        $pdf->Cell(0, 4.7, 'Duration: ' . $letter->duration, 0, 1, 'L');
+        $pdf->Cell(0, 4.7, 'Mode of Study: [' . ($isPhysical ? 'X' : ' ') . '] Physical    [' . ($isOnline ? 'X' : ' ') . '] Online        Duration: ' . $letter->duration, 0, 1, 'L');
         $pdf->Cell(0, 4.7, 'Commencement Date: ' . ($letter->commencement_date?->format('d/m/Y') ?: '______________'), 0, 1, 'L');
         $pdf->Ln(1.7);
 
@@ -285,35 +294,38 @@ class AcceptanceLetterService
         $pdf->Cell(0, 5.5, 'FEES INFORMATION', 0, 1, 'L');
         $pdf->Ln(0.6);
 
-        $this->drawFeeTable($pdf, 'DAY SCHOOL', $letter->fee_snapshot['day'] ?? [], false);
-        $pdf->Ln(2.2);
-        $this->drawFeeTable($pdf, 'BOARDING', $letter->fee_snapshot['boarding'] ?? [], true);
+        $withAccommodation = !$isOnline && !empty($letter->fee_snapshot['boarding']);
+        if ($withAccommodation) {
+            $this->drawFeeTable($pdf, 'DAY SCHOOL', $letter->fee_snapshot['day'] ?? [], false);
+            $pdf->Ln(2.2);
+            $this->drawFeeTable($pdf, 'WITH ACCOMMODATION', $letter->fee_snapshot['boarding'], true);
+        } else {
+            $this->drawFeeTable($pdf, $isOnline ? 'ONLINE STUDY' : 'FEES', $letter->fee_snapshot['day'] ?? [], false);
+        }
         $pdf->Ln(2.8);
 
         $pdf->SetFont('helvetica', 'B', 11);
         $pdf->Cell(0, 4.7, 'Payment can be made in cash or through:', 0, 1, 'L');
         $pdf->SetFont('helvetica', '', 11);
-        $pdf->Cell(0, 4.7, 'Bank: ACCESS BANK', 0, 1, 'L');
+        $pdf->Cell(0, 4.7, 'Bank: ACCESS BANK   |   Account Number: 0106509665016', 0, 1, 'L');
         $pdf->Cell(0, 4.7, 'Account Name: EDUTRACK COMPUTER TRAINING SCHOOL', 0, 1, 'L');
-        $pdf->Cell(0, 4.7, 'Account Number: 0106509665016', 0, 1, 'L');
         $pdf->Ln(3.3);
 
         $pdf->SetFont('helvetica', '', 11);
         $pdf->Cell(0, 4.7, 'Yours faithfully,', 0, 1, 'L');
-        $pdf->Ln(4.4);
+        $this->drawDirectorSignature($pdf);
         $pdf->SetFont('helvetica', 'B', 11);
-        $pdf->Cell(0, 4.7, 'Admissions Officer', 0, 1, 'L');
+        $pdf->Cell(0, 4.7, 'Director', 0, 1, 'L');
         $pdf->SetFont('helvetica', '', 11);
         $pdf->Cell(0, 4.7, 'EDUTRACK COMPUTER TRAINING COLLEGE', 0, 1, 'L');
-        $pdf->Ln(1.1);
-        $pdf->Cell(0, 4.7, 'NAME: ..............................    SIGN: ..............................', 0, 1, 'L');
         $pdf->Ln(3.3);
 
         $this->drawConditionsBox($pdf);
     }
 
     /**
-     * Draw a fee table for day school or boarding.
+     * Draw a fee table for day school or with accommodation. The snapshot key
+     * stays 'boarding' so letters issued before the rename still render.
      */
     protected function drawFeeTable(TCPDF $pdf, string $title, array $fees, bool $isBoarding): void
     {
@@ -333,6 +345,26 @@ class AcceptanceLetterService
         } else {
             $this->drawSingleFeeTable($pdf, $fees);
         }
+
+        if ($isBoarding && $this->hasItem($fees, self::ACCOMMODATION_ITEM)) {
+            $pdf->SetFont('helvetica', '', 9);
+            $pdf->Cell(0, 4.4, 'Accommodation is K' . self::ACCOMMODATION_PER_MONTH . ' a month, K'
+                . number_format(self::accommodationPerTerm()) . ' for each three-month term.', 0, 1, 'L');
+        }
+    }
+
+    /** Whether a fee table (single or per term) has the given line item. */
+    protected function hasItem(array $fees, string $item): bool
+    {
+        if (!array_is_list($fees)) {
+            return array_key_exists($item, $fees);
+        }
+        foreach ($fees as $term) {
+            if (array_key_exists($item, $term)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -367,7 +399,7 @@ class AcceptanceLetterService
     {
         $availableWidth = self::PAGE_W - self::MARGIN * 2;
         $termCount = count($terms);
-        $termWidth = $availableWidth * 0.18;
+        $termWidth = $availableWidth * min(0.18, 0.6 / max(1, $termCount));
         $itemWidth = ($availableWidth - ($termWidth * $termCount)) / 2;
 
         $pdf->SetFont('helvetica', 'B', 9);
@@ -423,7 +455,7 @@ class AcceptanceLetterService
             }
         }
 
-        $order = ['Tuition Fees', 'Identity Card', 'Boarding fee', 'Internet', 'Exam Fees', 'Total'];
+        $order = ['Tuition Fees', 'Identity Card', self::ACCOMMODATION_ITEM, 'Boarding fee', 'Internet', 'Exam Fees', 'Total'];
         $ordered = [];
         foreach ($order as $key) {
             if (isset($keys[$key])) {
@@ -433,6 +465,26 @@ class AcceptanceLetterService
         }
 
         return array_merge($ordered, array_keys($keys));
+    }
+
+    /**
+     * The Director's signature (the same image the certificate prints), on
+     * generated letters only. The blank hand-fill template stays unsigned.
+     */
+    protected function drawDirectorSignature(TCPDF $pdf): void
+    {
+        $path = public_path('assets/images/cert-signatures/director-signature.png');
+        if (!is_file($path)) {
+            $pdf->Ln(8);
+            return;
+        }
+        [$pxW, $pxH] = getimagesize($path);
+        $h = 13.0;
+        $w = $h * $pxW / $pxH;
+        $y = $pdf->GetY() + 0.5;
+        // resize=false keeps the transparency (GD resampling leaves a white box)
+        $pdf->Image($path, self::MARGIN, $y, $w, $h, 'PNG', '', '', false, 300);
+        $pdf->SetY($y + $h + 0.5);
     }
 
     /**
@@ -490,8 +542,7 @@ class AcceptanceLetterService
         }
 
         if ($course && !empty($course->duration_weeks)) {
-            $map = [12 => '3 months', 24 => '6 months', 48 => '1 year (12 months)'];
-            return $map[$course->duration_weeks] ?? ($course->duration_weeks . ' weeks');
+            return self::durationLabel((int) $course->duration_weeks);
         }
 
         return 'As stated in the course brochure';
@@ -514,27 +565,68 @@ class AcceptanceLetterService
 
         return [
             'type' => 'single',
-            'day' => $feeStructure['day'] ?? $this->defaultDaySchoolFees(),
-            'boarding' => $feeStructure['boarding'] ?? $this->defaultBoardingFees(),
+            'day' => $feeStructure['day'] ?? [],
+            'boarding' => $feeStructure['boarding'] ?? [],
+        ];
+    }
+
+    /** Fee snapshot and duration a letter for this course should carry now. */
+    public function snapshotForCourse(?object $course): array
+    {
+        $structure = $course?->fee_structure ?: $this->defaultFeeStructure($course);
+        return [
+            'fee_snapshot' => $this->buildFeeSnapshot($structure),
+            'duration' => $this->resolveDuration($course, $structure),
         ];
     }
 
     /**
-     * Fallback fee structure when a course has none configured.
+     * Fee structure for a course that has none of its own. The CDF Computer
+     * Studies levels use the term tables; every other course is charged its
+     * own price in one payment, with no accommodation table.
      */
-    protected function defaultFeeStructure(?string $duration): array
+    protected function defaultFeeStructure(?object $course): array
     {
-        $durationLower = strtolower($duration ?? '');
-
-        if (str_contains($durationLower, 'year') || str_contains($durationLower, '12 month')) {
-            return $this->oneYearFeeStructure();
+        if ($course && str_contains(strtolower((string) $course->title), 'computer studies level')) {
+            $cdf = self::cdfFeeStructureForWeeks((int) $course->duration_weeks);
+            if ($cdf) {
+                return $cdf;
+            }
         }
 
-        if (str_contains($durationLower, '6 month') || str_contains($durationLower, 'six month')) {
-            return $this->sixMonthFeeStructure();
-        }
+        $price = (float) ($course?->discount_price ?: $course?->price ?: 0);
 
-        return $this->threeMonthFeeStructure();
+        return [
+            'type' => 'single',
+            'duration' => $course && $course->duration_weeks ? self::durationLabel((int) $course->duration_weeks) : null,
+            'day' => $price > 0 ? ['Course Fee' => $price, 'Total' => $price] : [],
+            'boarding' => [],
+        ];
+    }
+
+    /** The CDF fee table for a course length (12, 24 or 48 weeks), or null. */
+    public static function cdfFeeStructureForWeeks(int $weeks): ?array
+    {
+        $service = new self();
+        return match ($weeks) {
+            12 => $service->threeMonthFeeStructure(),
+            24 => $service->sixMonthFeeStructure(),
+            48 => $service->oneYearFeeStructure(),
+            default => null,
+        };
+    }
+
+    /** "3 months", "1 year (12 months)", "2 weeks" from a length in weeks. */
+    public static function durationLabel(int $weeks): string
+    {
+        if ($weeks === 48 || $weeks === 52) {
+            return '1 year (12 months)';
+        }
+        if ($weeks >= 4 && $weeks % 4 === 0) {
+            $months = intdiv($weeks, 4);
+            return $months . ' month' . ($months > 1 ? 's' : '');
+        }
+        return $weeks . ' week' . ($weeks > 1 ? 's' : '');
     }
 
     /**
@@ -555,10 +647,10 @@ class AcceptanceLetterService
             'boarding' => [
                 'Tuition Fees' => 2700,
                 'Identity Card' => 50,
-                'Boarding fee' => 500,
+                self::ACCOMMODATION_ITEM => self::accommodationPerTerm(),
                 'Internet' => 100,
                 'Exam Fees' => 150,
-                'Total' => 3500,
+                'Total' => 3000 + self::accommodationPerTerm(),
             ],
         ];
     }
@@ -576,8 +668,8 @@ class AcceptanceLetterService
                 ['term' => 'Term 2', 'Tuition Fees' => 2700, 'Internet' => 100, 'Total' => 2800],
             ],
             'boarding' => [
-                ['term' => 'Term 1', 'Tuition Fees' => 2700, 'Identity Card' => 50, 'Boarding fee' => 500, 'Internet' => 100, 'Exam Fees' => 150, 'Total' => 3500],
-                ['term' => 'Term 2', 'Tuition Fees' => 2700, 'Boarding fee' => 500, 'Internet' => 100, 'Total' => 3300],
+                ['term' => 'Term 1', 'Tuition Fees' => 2700, 'Identity Card' => 50, self::ACCOMMODATION_ITEM => self::accommodationPerTerm(), 'Internet' => 100, 'Exam Fees' => 150, 'Total' => 3000 + self::accommodationPerTerm()],
+                ['term' => 'Term 2', 'Tuition Fees' => 2700, self::ACCOMMODATION_ITEM => self::accommodationPerTerm(), 'Internet' => 100, 'Total' => 2800 + self::accommodationPerTerm()],
             ],
         ];
     }
@@ -594,22 +686,30 @@ class AcceptanceLetterService
                 ['term' => 'Term 1', 'Tuition Fees' => 2700, 'Identity Card' => 50, 'Internet' => 100, 'Exam Fees' => 150, 'Total' => 3000],
                 ['term' => 'Term 2', 'Tuition Fees' => 2700, 'Internet' => 100, 'Total' => 2800],
                 ['term' => 'Term 3', 'Tuition Fees' => 2700, 'Internet' => 100, 'Total' => 2800],
+                ['term' => 'Term 4', 'Tuition Fees' => 2700, 'Internet' => 100, 'Total' => 2800],
             ],
             'boarding' => [
-                ['term' => 'Term 1', 'Tuition Fees' => 2700, 'Identity Card' => 50, 'Boarding fee' => 500, 'Internet' => 100, 'Exam Fees' => 150, 'Total' => 3500],
-                ['term' => 'Term 2', 'Tuition Fees' => 2700, 'Boarding fee' => 500, 'Internet' => 100, 'Total' => 3300],
-                ['term' => 'Term 3', 'Tuition Fees' => 2700, 'Boarding fee' => 500, 'Internet' => 100, 'Total' => 3300],
+                ['term' => 'Term 1', 'Tuition Fees' => 2700, 'Identity Card' => 50, self::ACCOMMODATION_ITEM => self::accommodationPerTerm(), 'Internet' => 100, 'Exam Fees' => 150, 'Total' => 3000 + self::accommodationPerTerm()],
+                ['term' => 'Term 2', 'Tuition Fees' => 2700, self::ACCOMMODATION_ITEM => self::accommodationPerTerm(), 'Internet' => 100, 'Total' => 2800 + self::accommodationPerTerm()],
+                ['term' => 'Term 3', 'Tuition Fees' => 2700, self::ACCOMMODATION_ITEM => self::accommodationPerTerm(), 'Internet' => 100, 'Total' => 2800 + self::accommodationPerTerm()],
+                ['term' => 'Term 4', 'Tuition Fees' => 2700, self::ACCOMMODATION_ITEM => self::accommodationPerTerm(), 'Internet' => 100, 'Total' => 2800 + self::accommodationPerTerm()],
             ],
         ];
     }
 
-    protected function defaultDaySchoolFees(): array
+    /** Accommodation for one three-month term: K500 x 3 = K1,500. */
+    public static function accommodationPerTerm(): int
     {
-        return $this->threeMonthFeeStructure()['day'];
+        return self::ACCOMMODATION_PER_MONTH * self::MONTHS_PER_TERM;
     }
 
-    protected function defaultBoardingFees(): array
+    /** Day-school total for a fee structure (all terms added up). */
+    public static function dayTotal(array $structure): float
     {
-        return $this->threeMonthFeeStructure()['boarding'];
+        $day = $structure['day'] ?? [];
+        if (!array_is_list($day)) {
+            return (float) ($day['Total'] ?? 0);
+        }
+        return (float) array_sum(array_map(fn ($t) => (float) ($t['Total'] ?? 0), $day));
     }
 }

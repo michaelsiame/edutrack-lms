@@ -34,6 +34,7 @@ class SendPaymentReceipt implements ShouldQueue
             'amount' => number_format((float) $this->payment->amount, 2),
             'date' => ($this->payment->payment_date ?? $this->payment->created_at)?->format('F d, Y'),
             'status' => $this->payment->payment_status ?? 'Completed',
+            'balance' => ($enrollment = $this->payment->enrollment) ? $enrollment->balanceDue() : null,
         ])->render();
 
         $emailService->queue($student->email, $subject, $body, [], 5);

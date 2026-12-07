@@ -4,41 +4,80 @@ namespace App\Services;
 
 use App\Models\Invoice;
 use App\Models\Payment;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
 use TCPDF;
 
 class InvoiceService
 {
     public function generateInvoice(Payment $payment): Invoice
     {
-        $invoiceNumber = 'INV-' . now()->format('Y') . '-' . str_pad(Invoice::count() + 1, 5, '0', STR_PAD_LEFT);
+        return DB::transaction(function () use ($payment) {
+            // What was paid is the total; a discount recorded on the payment is
+            // shown on top of it. The course discount price is already in what
+            // the student was asked to pay, so it is not taken off again.
+            $paid = (float) $payment->amount;
+            $discount = max(0, (float) ($payment->discount_amount ?? 0));
 
-        $amount = $payment->amount;
-        $discount = $payment->discount_amount ?? 0;
-        $total = max(0, $amount - $discount);
+            return Invoice::create([
+                'payment_id' => $payment->payment_id,
+                'student_id' => $payment->student_id,
+                'course_id' => $payment->course_id,
+                'invoice_number' => $this->nextNumber(),
+                'amount' => $paid + $discount,
+                'discount' => $discount,
+                'tax' => 0,
+                'total' => $paid,
+                'currency' => $payment->currency ?? 'ZMW',
+                'payment_method' => $payment->payment_method ?? 'N/A',
+                'description' => 'Payment for: ' . ($payment->course?->title ?? 'Course'),
+                'invoice_date' => now(),
+                'due_date' => null,
+                'status' => 'paid',
+            ]);
+        });
+    }
 
-        // Only apply course-level discount for full payments
-        if ($discount <= 0 && $payment->course && $payment->course->discount_price && $payment->course->discount_price < $payment->course->price) {
-            $discount = $payment->course->price - $payment->course->discount_price;
-            $total = max(0, $amount - $discount);
-        }
+    /**
+     * Next receipt number for this year, INV-YYYY-00001, from the highest one
+     * issued (a count would repeat a number after any receipt is deleted).
+     */
+    protected function nextNumber(): string
+    {
+        $prefix = 'INV-' . now()->format('Y') . '-';
 
-        return Invoice::create([
+        $last = Invoice::where('invoice_number', 'like', $prefix . '%')
+            ->lockForUpdate()
+            ->selectRaw('MAX(CAST(SUBSTRING(invoice_number, ' . (strlen($prefix) + 1) . ') AS UNSIGNED)) as seq')
+            ->value('seq');
+
+        return $prefix . str_pad((string) (($last ?? 0) + 1), 5, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Receipt for a registration fee. Invoices belong to a course, so this one
+     * is drawn from the payment alone and not stored.
+     */
+    public function registrationReceiptPdf(Payment $payment): string
+    {
+        $invoice = new Invoice([
             'payment_id' => $payment->payment_id,
             'student_id' => $payment->student_id,
-            'course_id' => $payment->course_id,
-            'invoice_number' => $invoiceNumber,
-            'amount' => $amount,
-            'discount' => max(0, $discount),
+            'invoice_number' => 'REG-' . str_pad((string) $payment->payment_id, 5, '0', STR_PAD_LEFT),
+            'amount' => (float) $payment->amount,
+            'discount' => 0,
             'tax' => 0,
-            'total' => max(0, $total),
+            'total' => (float) $payment->amount,
             'currency' => $payment->currency ?? 'ZMW',
             'payment_method' => $payment->payment_method ?? 'N/A',
-            'description' => 'Payment for: ' . ($payment->course?->title ?? 'Course'),
-            'invoice_date' => now(),
-            'due_date' => null,
+            'description' => 'Registration fee',
+            'invoice_date' => $payment->payment_date ?? $payment->created_at ?? now(),
             'status' => 'paid',
         ]);
+        $invoice->setRelation('payment', $payment);
+        $invoice->setRelation('student', $payment->student);
+        $invoice->setRelation('course', null);
+
+        return $this->generatePdf($invoice);
     }
 
     public function generatePdf(Invoice $invoice): string
@@ -46,7 +85,7 @@ class InvoiceService
         $pdf = new TCPDF('P', 'mm', 'A4');
         $pdf->SetCreator('Edutrack LMS');
         $pdf->SetAuthor('Edutrack Computer Training College');
-        $pdf->SetTitle('Invoice - ' . $invoice->invoice_number);
+        $pdf->SetTitle('Receipt - ' . $invoice->invoice_number);
         $pdf->setPrintHeader(false);
         $pdf->setPrintFooter(false);
         $pdf->SetMargins(15, 15, 15);
@@ -63,14 +102,17 @@ class InvoiceService
 
     public function getInvoiceData(Invoice $invoice): array
     {
-        $invoice->load(['student', 'course', 'payment']);
+        if ($invoice->exists) {
+            $invoice->load(['student', 'course', 'payment']);
+        }
+        $isRegistration = !$invoice->course_id && $invoice->description === 'Registration fee';
 
         return [
             'invoice' => $invoice,
             'student_name' => $invoice->student?->full_name ?? 'Unknown',
             'student_email' => $invoice->student?->email ?? '',
             'student_phone' => $invoice->student?->phone ?? '',
-            'course_title' => $invoice->course?->title ?? 'Unknown Course',
+            'course_title' => $isRegistration ? 'Registration fee' : ($invoice->course?->title ?? 'Unknown Course'),
             'invoice_number' => $invoice->invoice_number,
             'invoice_date' => $invoice->invoice_date?->format('F d, Y') ?? now()->format('F d, Y'),
             'amount' => $invoice->amount,
@@ -81,6 +123,7 @@ class InvoiceService
             'payment_method' => ucfirst(str_replace('_', ' ', $invoice->payment_method ?? 'N/A')),
             'transaction_id' => $invoice->payment?->transaction_id ?? 'N/A',
             'description' => $invoice->description,
+            'balance' => $isRegistration ? null : $invoice->payment?->enrollment?->balanceDue(),
         ];
     }
 }

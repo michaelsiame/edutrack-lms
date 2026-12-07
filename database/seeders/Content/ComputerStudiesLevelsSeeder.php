@@ -82,6 +82,6 @@ class ComputerStudiesLevelsSeeder extends Seeder
     {
         return "{$title} is a {$duration} programme at Edutrack Computer Training College. " .
             "Students gain practical computer skills through hands-on lessons, assessments, and projects. " .
-            "Day-school and boarding options are available.";
+            "Students can attend as day students or with accommodation.";
     }
 }

@@ -170,6 +170,7 @@ class CertificateService
                 'course_title' => $enrollment->course->title,
                 'certificate_number' => $certificate->certificate_number,
                 'download_url' => route('certificates.download', $certificate),
+                'verify_url' => route('certificates.verify', $certificate->verification_code ?: $certificate->certificate_number),
             ]);
 
             $emailService->sendNotification(
@@ -364,16 +365,20 @@ class CertificateService
     }
 
     /**
-     * "Short Course • Duration: N" line, drawn just below the course title.
+     * "Short Course • Duration: N" line (trade certificates: "Duration: N"),
+     * drawn just below the course title.
      */
     protected function drawCourseMeta(TCPDF $pdf, array $data): void
     {
         $duration = $data['duration'] ?? null;
         $this->certFont($pdf, 'serif', 12.5);
         $pdf->SetTextColor(...self::BLACK);
-        $label = $duration
-            ? 'Short Course   \u{2022}   Duration: ' . $duration
-            : 'Short Course';
+        $kind = ($data['short_course'] ?? true) ? 'Short Course' : null;
+        $parts = array_filter([$kind, $duration ? 'Duration: ' . $duration : null]);
+        if (!$parts) {
+            return;
+        }
+        $label = implode('   \u{2022}   ', $parts);
         // Use a plain bullet the core fonts can render.
         $label = str_replace('\u{2022}', '•', $label);
         $this->centeredAtBaseline($pdf, 159.6, $label);
@@ -855,6 +860,8 @@ class CertificateService
             'student_name' => $certificate->user?->full_name ?? 'Unknown',
             'course_title' => $certificate->course?->title ?? 'Unknown Course',
             'duration' => $this->formatDuration($certificate->course?->duration_weeks),
+            // Trade certificates (12 weeks and longer) are not short courses.
+            'short_course' => (int) ($certificate->course?->duration_weeks ?? 0) < 12,
             'certificate_number' => $certificate->certificate_number,
             'issued_date' => $issuedDate->format('F d, Y'),
             'verification_code' => $certificate->verification_code,

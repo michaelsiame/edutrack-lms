@@ -269,10 +269,24 @@ class EnrollmentController extends Controller
      * Generate (or reuse) an acceptance letter for the enrollment and stream it
      * as a PDF download.
      */
-    public function generateAcceptanceLetter(Enrollment $enrollment)
+    public function generateAcceptanceLetter(Request $request, Enrollment $enrollment)
     {
+        // The commencement date is entered each time the letter is printed.
+        if (!$request->filled('commencement_date')) {
+            $enrollment->load(['user', 'course', 'acceptanceLetter']);
+            return view('admin.enrollments.acceptance-letter', [
+                'enrollment' => $enrollment,
+                'suggested' => $enrollment->acceptanceLetter?->commencement_date?->format('Y-m-d')
+                    ?? $enrollment->start_date?->format('Y-m-d'),
+            ]);
+        }
+
+        $validated = $request->validate([
+            'commencement_date' => ['required', 'date'],
+        ]);
+
         $service = app(AcceptanceLetterService::class);
-        $letter = $service->generate($enrollment);
+        $letter = $service->generate($enrollment, $validated['commencement_date']);
         $pdf = $service->render($letter);
 
         $filename = 'Acceptance-Letter-' . preg_replace('/[^A-Za-z0-9_-]/', '_', $letter->reference_no) . '.pdf';

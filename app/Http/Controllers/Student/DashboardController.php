@@ -182,12 +182,20 @@ class DashboardController extends Controller
 
     public function downloadReceipt(Request $request, Payment $payment)
     {
-        // Ensure the payment belongs to the current user
-        if ($payment->student_id !== auth()->id()) {
+        // Ensure the payment belongs to the current user. payments.student_id
+        // is a students.id, so compare through the student's user_id.
+        if ((int) $payment->student?->user_id !== (int) auth()->id()) {
             abort(403, 'Unauthorized');
         }
 
         $service = app(InvoiceService::class);
+
+        if (!$payment->course_id) {
+            return response($service->registrationReceiptPdf($payment), 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'attachment; filename="receipt-REG-' . $payment->payment_id . '.pdf"',
+            ]);
+        }
 
         // Find or generate invoice for this payment
         $invoice = $payment->invoice;

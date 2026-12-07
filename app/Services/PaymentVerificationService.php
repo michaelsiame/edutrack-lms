@@ -121,6 +121,7 @@ class PaymentVerificationService
                     'currency' => $freshPayment->currency ?: setting('currency', 'ZMW'),
                     'transaction_id' => $freshPayment->transaction_id ?: 'N/A',
                     'date' => $freshPayment->payment_date?->format('F d, Y') ?? now()->format('F d, Y'),
+                    'balance_row' => $this->balanceRow($freshPayment),
                 ]);
             }
 
@@ -198,5 +199,23 @@ class PaymentVerificationService
                 'payment_status' => $paymentStatus,
             ]);
         }
+    }
+
+    /**
+     * A "Balance still to pay" row for the payment email, or "" when the
+     * course is paid in full or the payment is not for a course.
+     */
+    protected function balanceRow(Payment $payment): string
+    {
+        $enrollment = $payment->payment_type === 'registration' ? null : $payment->enrollment?->fresh();
+        if (!$enrollment) {
+            return '';
+        }
+        $balance = $enrollment->balanceDue();
+        if ($balance <= 0) {
+            return '<tr><td>Balance still to pay</td><td>Nothing. Your fees are paid in full.</td></tr>';
+        }
+        $currency = $payment->currency ?: setting('currency', 'ZMW');
+        return '<tr><td>Balance still to pay</td><td>' . e($currency) . ' ' . number_format($balance, 2) . '</td></tr>';
     }
 }
