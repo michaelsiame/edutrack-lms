@@ -155,14 +155,14 @@ a[class*="rounded-xl"][class*="border"]:hover {
 
 /* Public pages: one wide site width that fills big screens; side space grows with the screen
    (Michael, 12 Dec 2026). Only layouts/app.blade.php (public) carries .site-wide; dashboards are not affected. */
-.site-wide .max-w-7xl { max-width: 1840px; }
+.site-wide .max-w-7xl { max-width: 1600px; }
 @media (min-width: 1024px) {
   .site-wide .max-w-7xl.mx-auto { padding-left: clamp(2rem, 3.5vw, 4rem); padding-right: clamp(2rem, 3.5vw, 4rem); }
   /* The home hero is full-bleed: start its words on the same line as the logo above */
-  .site-wide .od-hero-panel { box-sizing: content-box; max-width: 29rem; padding-left: max(clamp(2rem, 3.5vw, 4rem), calc((100vw - 1840px) / 2 + clamp(2rem, 3.5vw, 4rem))); }
+  .site-wide .od-hero-panel { box-sizing: content-box; max-width: 29rem; padding-left: max(clamp(2rem, 3.5vw, 4rem), calc((100vw - 1600px) / 2 + clamp(2rem, 3.5vw, 4rem))); }
 }
 /* No centred narrow columns on public pages: section boxes take the site width, text sits on the left */
-.site-wide :is(.max-w-3xl, .max-w-4xl, .max-w-5xl, .max-w-6xl).mx-auto.px-4 { max-width: 1840px; text-align: left; }
+.site-wide :is(.max-w-3xl, .max-w-4xl, .max-w-5xl, .max-w-6xl).mx-auto.px-4 { max-width: 1600px; text-align: left; }
 @media (min-width: 1024px) {
   .site-wide :is(.max-w-3xl, .max-w-4xl, .max-w-5xl, .max-w-6xl).mx-auto.px-4 { padding-left: clamp(2rem, 3.5vw, 4rem); padding-right: clamp(2rem, 3.5vw, 4rem); }
 }
