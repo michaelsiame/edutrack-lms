@@ -38,7 +38,7 @@
 
     <link rel="stylesheet" href="{{ asset('assets/css/whatsapp-button.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/ui-fixes.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/polish.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/polish.css') }}?v={{ filemtime(public_path('assets/css/polish.css')) }}">
 
     <!-- Custom Styles -->
     <style>
@@ -138,7 +138,7 @@
     <script>document.documentElement.classList.add('js-enabled');</script>
     <script src="{{ asset('js/password-toggle.js') }}?v=1" defer></script>
 </head>
-<body style="background: var(--od-bg);">
+<body class="site-wide" style="background: var(--od-bg);">
 
     <!-- Top Bar -->
     <div style="background: var(--od-fg); color: white;" class="py-2">

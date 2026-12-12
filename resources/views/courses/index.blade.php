@@ -8,11 +8,11 @@
 
 @section('content')
 <div class="py-12" style="background: var(--od-bg); min-height: 100vh;">
-    <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-        <div class="text-center mb-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="mb-8">
             <p class="od-eyebrow" style="margin-bottom: 8px;">COURSE CATALOG</p>
             <h1 class="od-h1">All Courses</h1>
-            <p class="od-lead mt-2" style="margin: 8px auto 0;">Expand your skills with our professional courses</p>
+            <p class="od-lead mt-2" style="margin: 8px 0 0;">Expand your skills with our professional courses</p>
         </div>
 
         <!-- Filters -->

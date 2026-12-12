@@ -23,7 +23,7 @@
   <div class="hidden lg:flex relative w-full items-stretch">
     <!-- Left panel -->
     <div class="flex items-center" style="width: 47%; background: #0E1A2B;">
-      <div class="px-8 xl:px-14 py-14 xl:py-16 max-w-xl">
+      <div class="od-hero-panel px-8 xl:px-14 py-14 xl:py-16 max-w-xl">
         <div class="mb-6 animate-fade-in">
           <span class="inline-flex items-center px-5 py-2.5 rounded-full text-sm font-bold shadow-lg border-2" style="background: var(--od-accent); color: var(--od-fg); border-color: color-mix(in oklch, var(--od-accent), black 10%);">
             <i class="fas fa-certificate mr-2"></i>
