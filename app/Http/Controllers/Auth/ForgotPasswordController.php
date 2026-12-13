@@ -82,8 +82,11 @@ class ForgotPasswordController extends Controller
             return back()->with('error', 'Invalid email address.');
         }
 
+        // Opening the link from the email proves the address is theirs, so a
+        // student who never verified can sign in straight after the reset.
         $user->update([
             'password_hash' => bcrypt($request->password),
+            'email_verified' => true,
         ]);
 
         // Delete used token
