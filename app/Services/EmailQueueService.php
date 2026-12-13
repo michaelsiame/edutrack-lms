@@ -24,8 +24,14 @@ class EmailQueueService
         $this->mailer->SMTPAuth = true;
         $this->mailer->Username = config('mail.mailers.smtp.username');
         $this->mailer->Password = config('mail.mailers.smtp.password');
-        $this->mailer->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
-        $this->mailer->Port = config('mail.mailers.smtp.port', 587);
+        $this->mailer->Port = (int) config('mail.mailers.smtp.port', 587);
+        // Port 465 is SSL from the first byte; STARTTLS there hangs until the
+        // timeout (welcome and reset emails stuck from 10 Dec 2026).
+        $implicitTls = $this->mailer->Port === 465
+            || in_array(config('mail.mailers.smtp.scheme'), ['smtps', 'ssl'], true)
+            || config('mail.mailers.smtp.encryption') === 'ssl';
+        $this->mailer->SMTPSecure = $implicitTls ? PHPMailer::ENCRYPTION_SMTPS : PHPMailer::ENCRYPTION_STARTTLS;
+        $this->mailer->Timeout = 15;
         $this->mailer->setFrom(
             config('mail.from.address', 'edutrackzambia@gmail.com'),
             config('mail.from.name', 'Edutrack LMS')
