@@ -70,7 +70,7 @@
                 <p class="text-xs font-medium text-blue-600 dark:text-blue-400 uppercase tracking-wide mb-1">
                     {{ $question->question_type === 'Essay' ? 'Grading Rubric / Sample Answer' : 'Correct Answer' }}
                 </p>
-                <p class="text-sm text-blue-800 dark:text-blue-300 whitespace-pre-wrap">{{ $question->correct_answer }}</p>
+                <p class="text-sm text-blue-800 dark:text-blue-300 whitespace-pre-wrap">{{ $question->question_type === 'Essay' ? $question->correct_answer : implode(' or ', $question->acceptedAnswers()) }}</p>
             </div>
             @endif
 

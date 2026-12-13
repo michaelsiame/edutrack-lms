@@ -80,6 +80,10 @@ class QuizController extends Controller
             ->where('status', 'In Progress')
             ->first();
 
+        if (!$attempt && ($closedMessage = $quiz->availabilityMessage())) {
+            return response()->json(['success' => false, 'message' => $closedMessage], 403);
+        }
+
         if (!$attempt) {
             $attempt = QuizAttempt::create([
                 'quiz_id' => $quiz->id,
@@ -157,9 +161,7 @@ class QuizController extends Controller
                 $isCorrect = $correctOption && strtolower($correctOption->option_text) === strtolower($answerValue);
             } elseif ($question->question_type === 'Short Answer' || $question->question_type === 'Fill in Blank') {
                 $answerText = $answerValue;
-                if ($question->correct_answer && $answerValue) {
-                    $isCorrect = strtolower(trim($answerValue)) === strtolower(trim($question->correct_answer));
-                }
+                $isCorrect = $question->acceptsAnswer(is_string($answerValue) ? $answerValue : null);
             } elseif ($question->question_type === 'Essay') {
                 $answerText = $answerValue;
                 $hasEssay = true;

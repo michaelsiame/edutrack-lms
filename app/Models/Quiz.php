@@ -52,6 +52,31 @@ class Quiz extends Model
         return $this->hasMany(QuizAttempt::class);
     }
 
+    /** Not open yet: available_from is still ahead. */
+    public function opensLater(): bool
+    {
+        return $this->available_from && $this->available_from->isFuture();
+    }
+
+    /** Closed: available_until has passed. */
+    public function hasClosed(): bool
+    {
+        return $this->available_until && $this->available_until->isPast();
+    }
+
+    /** Why a student cannot start this quiz right now, or null when they can. */
+    public function availabilityMessage(): ?string
+    {
+        if ($this->opensLater()) {
+            return 'This opens on '.$this->available_from->format('l j F \a\t H:i').'.';
+        }
+        if ($this->hasClosed()) {
+            return 'This closed on '.$this->available_until->format('l j F \a\t H:i').'.';
+        }
+
+        return null;
+    }
+
     public function questions()
     {
         return $this->belongsToMany(Question::class, 'quiz_questions', 'quiz_id', 'question_id')

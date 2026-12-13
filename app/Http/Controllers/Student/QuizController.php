@@ -88,6 +88,7 @@ class QuizController extends Controller
                     'passed' => $attempts->max('score') !== null
                         && $attempts->max('score') >= ($quiz->passing_score ?? 60),
                     'can_retake' => !$quiz->max_attempts || $completedAttempts->count() < $quiz->max_attempts,
+                    'not_open' => $attempts->where('status', 'In Progress')->isEmpty() ? $quiz->availabilityMessage() : null,
                     'locked' => $locked,
                 ];
             }
@@ -211,6 +212,12 @@ class QuizController extends Controller
             ->where('status', 'In Progress')
             ->first();
 
+        // A quiz with set dates cannot be started outside them. A student who
+        // already started keeps going until the time limit.
+        if (!$attempt && ($closedMessage = $quiz->availabilityMessage())) {
+            return redirect()->route('student.quizzes.index')->with('error', $quiz->title.': '.$closedMessage);
+        }
+
         if (!$attempt) {
             // Use a transaction + pessimistic lock to prevent race condition
             // on attempt_number generation
@@ -318,9 +325,7 @@ class QuizController extends Controller
                     $isCorrect = $correctOption && strtolower($correctOption->option_text) === strtolower($answerValue);
                 } elseif ($question->question_type === 'Short Answer' || $question->question_type === 'Fill in Blank') {
                     $answerText = $answerValue;
-                    if ($question->correct_answer && $answerValue) {
-                        $isCorrect = strtolower(trim($answerValue)) === strtolower(trim($question->correct_answer));
-                    }
+                    $isCorrect = $question->acceptsAnswer(is_string($answerValue) ? $answerValue : null);
                 } elseif ($question->question_type === 'Essay') {
                     $answerText = $answerValue;
                     $hasEssay = true;

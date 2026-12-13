@@ -109,6 +109,10 @@
                                                   title="Complete this module's lessons to unlock">
                                                 <i class="fas fa-lock"></i> Locked
                                             </span>
+                                        @elseif($item['can_retake'] && $item['not_open'])
+                                            <span class="text-xs inline-flex items-center gap-1" style="color: var(--od-muted);">
+                                                <i class="far fa-clock" aria-hidden="true"></i> {{ $item['not_open'] }}
+                                            </span>
                                         @elseif($item['can_retake'])
                                             <a href="{{ route('student.quizzes.take', $item['quiz']) }}" class="od-btn od-btn-navy od-btn-sm">
                                                 <i class="fas fa-play"></i> {{ $item['attempts_count'] > 0 ? 'Retake' : 'Start' }}
