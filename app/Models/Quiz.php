@@ -24,7 +24,12 @@ class Quiz extends Model
         'available_from',
         'available_until',
         'is_published',
+        'exam_mode',
+        'excluded_student_ids',
     ];
+
+    /** Exam mode: warnings for leaving the page; the leave after the last warning submits the exam. */
+    public const EXAM_WARNINGS = 3;
 
     protected $casts = [
         'time_limit_minutes' => 'integer',
@@ -33,6 +38,8 @@ class Quiz extends Model
         'randomize_questions' => 'boolean',
         'show_correct_answers' => 'boolean',
         'is_published' => 'boolean',
+        'exam_mode' => 'boolean',
+        'excluded_student_ids' => 'array',
         'available_from' => 'datetime',
         'available_until' => 'datetime',
     ];
@@ -50,6 +57,12 @@ class Quiz extends Model
     public function attempts()
     {
         return $this->hasMany(QuizAttempt::class);
+    }
+
+    /** Whether this student is on the course but not sitting this quiz. */
+    public function excludes(?int $studentId): bool
+    {
+        return $studentId !== null && in_array($studentId, array_map('intval', $this->excluded_student_ids ?? []), true);
     }
 
     /** Not open yet: available_from is still ahead. */
@@ -75,6 +88,53 @@ class Quiz extends Model
         }
 
         return null;
+    }
+
+    /**
+     * Mark a set of answers (question_id => option id or typed text) without
+     * saving anything. Used by the student submit and by the staff preview.
+     *
+     * @return array{rows: array, total: int, earned: int, has_essay: bool, score: float}
+     */
+    public function mark(array $answers): array
+    {
+        $this->loadMissing('questions.options');
+        $rows = [];
+        $total = 0;
+        $earned = 0;
+        $hasEssay = false;
+
+        foreach ($this->questions as $question) {
+            $total += $question->points;
+            $value = $answers[$question->question_id] ?? null;
+            $isCorrect = false;
+            $selectedOptionId = null;
+            $answerText = null;
+
+            if ($question->question_type === 'Multiple Choice') {
+                $selectedOptionId = is_numeric($value) ? (int) $value : null;
+                $correct = $question->options->firstWhere('is_correct', true);
+                $isCorrect = $selectedOptionId && $correct && $correct->id == $selectedOptionId;
+            } elseif ($question->question_type === 'True/False') {
+                $answerText = is_string($value) ? $value : null;
+                $correct = $question->options->firstWhere('is_correct', true);
+                $isCorrect = $correct && $answerText !== null && strtolower($correct->option_text) === strtolower($answerText);
+            } elseif (in_array($question->question_type, ['Short Answer', 'Fill in Blank'], true)) {
+                $answerText = is_string($value) ? $value : null;
+                $isCorrect = $question->acceptsAnswer($answerText);
+            } elseif ($question->question_type === 'Essay') {
+                $answerText = is_string($value) ? $value : null;
+                $hasEssay = true; // marked by hand
+            }
+
+            $points = ($question->question_type !== 'Essay' && $isCorrect) ? $question->points : 0;
+            $earned += $points;
+            $rows[] = ['question' => $question, 'selected_option_id' => $selectedOptionId, 'answer_text' => $answerText,
+                'is_correct' => (bool) $isCorrect, 'points_earned' => $points];
+        }
+
+        return ['rows' => $rows, 'total' => $total, 'earned' => $earned, 'has_essay' => $hasEssay,
+            'score' => $total > 0 ? round($earned / $total * 100, 2) : 0];
     }
 
     public function questions()

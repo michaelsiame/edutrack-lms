@@ -60,8 +60,12 @@ class ExamAvailabilityTest extends TestCase
         $exam->questions()->attach($choice->question_id, ['display_order' => 1]);
         $exam->questions()->attach($word->question_id, ['display_order' => 2]);
 
+        $this->teacher = $teacher;
+
         return [$user, $student, $exam, $choice, $right, $word];
     }
+
+    private ?User $teacher = null;
 
     public function test_an_exam_cannot_be_started_before_it_opens(): void
     {
@@ -115,5 +119,75 @@ class ExamAvailabilityTest extends TestCase
         ])->assertRedirect(route('student.quizzes.attempt', $attempt));
 
         $this->assertEquals(100.0, (float) $attempt->fresh()->score);
+    }
+
+    public function test_exam_mode_warns_three_times_then_locks_and_a_locked_attempt_is_submitted(): void
+    {
+        [$user, $student, $exam, $choice, $right, $word] = $this->exam(['exam_mode' => true]);
+        $page = $this->actingAs($user)->get(route('student.quizzes.take', $exam))->assertOk();
+        $page->assertSee('Exam rules')->assertSee('Warnings used:');
+        $attempt = QuizAttempt::where('quiz_id', $exam->id)->firstOrFail();
+
+        foreach ([1, 2, 3] as $n) {
+            $this->actingAs($user)->postJson(route('student.quizzes.left', [$exam, $attempt]))
+                ->assertOk()->assertJson(['count' => $n, 'locked' => false]);
+        }
+        $this->actingAs($user)->postJson(route('student.quizzes.left', [$exam, $attempt]))
+            ->assertOk()->assertJson(['count' => 4, 'locked' => true]);
+        $this->assertTrue($attempt->fresh()->locked_out);
+
+        // A locked attempt can still be submitted, even with nothing answered
+        $this->actingAs($user)->post(route('student.quizzes.submit', $exam), ['attempt_id' => $attempt->id])
+            ->assertRedirect(route('student.quizzes.attempt', $attempt));
+        $this->assertSame('Graded', $attempt->fresh()->status);
+
+        // Another student cannot count leaves on this attempt
+        [$other] = $this->exam();
+        $this->actingAs($other)->postJson(route('student.quizzes.left', [$exam, $attempt]))->assertForbidden();
+    }
+
+    public function test_a_student_not_sitting_the_exam_cannot_see_or_open_it(): void
+    {
+        [$user, $student, $exam] = $this->exam();
+        $exam->update(['excluded_student_ids' => [$student->id]]);
+
+        $this->actingAs($user)->get(route('student.quizzes.index'))->assertOk()->assertDontSee('Word Examination');
+        $this->actingAs($user)->get(route('student.quizzes.take', $exam))->assertRedirect(route('student.quizzes.index'));
+        $this->assertSame(0, QuizAttempt::where('quiz_id', $exam->id)->count());
+
+        $this->actingAs($this->teacher)->get(route('instructor.quizzes.mark-schedule', $exam))->assertOk()->assertSee('Not sitting');
+    }
+
+    public function test_staff_can_try_the_exam_without_it_counting(): void
+    {
+        [, , $exam, $choice, $right, $word] = $this->exam(['exam_mode' => true, 'available_from' => now()->addDay()]);
+
+        $this->actingAs($this->teacher)->get(route('instructor.quizzes.preview', $exam))->assertOk()
+            ->assertSee('Staff preview')->assertSee('Which copies formatting?');
+        $this->actingAs($this->teacher)->post(route('instructor.quizzes.preview.check', $exam), [
+            'answers' => [$choice->question_id => $right->id, $word->question_id => 'wrong'],
+        ])->assertOk()->assertSee('2 of 5 marks')->assertSee('Accepted:');
+        $this->assertSame(0, QuizAttempt::where('quiz_id', $exam->id)->count());
+    }
+
+    public function test_the_mark_schedule_lists_every_student_with_their_mark(): void
+    {
+        [$user, $student, $exam, $choice, $right, $word] = $this->exam();
+        $this->actingAs($user)->get(route('student.quizzes.take', $exam));
+        $attempt = QuizAttempt::where('quiz_id', $exam->id)->firstOrFail();
+        $this->actingAs($user)->post(route('student.quizzes.submit', $exam), [
+            'attempt_id' => $attempt->id, 'answers' => [$choice->question_id => $right->id, $word->question_id => 'x'],
+        ]);
+
+        $this->actingAs($this->teacher)->get(route('instructor.quizzes.mark-schedule', $exam))->assertOk()
+            ->assertSee('Learner Test')->assertSee('40%')->assertSee('Fail')->assertSee('1 of 1');
+
+        $csv = $this->actingAs($this->teacher)->get(route('instructor.quizzes.mark-schedule', [$exam, 'format' => 'csv']));
+        $csv->assertOk();
+        $this->assertStringContainsString('Learner Test', $csv->streamedContent());
+
+        // A student on another course cannot open it
+        [$stranger] = $this->exam();
+        $this->actingAs($stranger)->get(route('instructor.quizzes.mark-schedule', $exam))->assertForbidden();
     }
 }

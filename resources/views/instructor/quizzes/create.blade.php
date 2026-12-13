@@ -51,7 +51,12 @@
  </div>
  </div>
 
- <div class="flex items-center">
+ <div class="flex items-start">
+                <input type="checkbox" name="exam_mode" id="exam_mode" value="1" {{ old('exam_mode') ? 'checked' : '' }} class="h-4 w-4 mt-0.5 text-primary-600 focus:ring-primary-500 border-gray-300 rounded">
+                <label for="exam_mode" class="ml-2 block text-sm text-gray-900">Exam mode: warn students who leave the page, submit on the {{ \App\Models\Quiz::EXAM_WARNINGS + 1 }}th time, and block copying</label>
+            </div>
+
+            <div class="flex items-center">
  <input type="checkbox" name="is_published" id="is_published" value="1" {{ old('is_published') ?'checked' :'' }} class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded">
  <label for="is_published" class="ml-2 block text-sm text-gray-900">Publish immediately</label>
  </div>

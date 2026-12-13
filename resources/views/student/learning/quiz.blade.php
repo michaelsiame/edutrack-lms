@@ -24,6 +24,8 @@
         margin-right: 12px;
         accent-color: var(--od-navy);
     }
+    .exam-protected .question-card h3, .exam-protected .od-option span { -webkit-user-select: none; user-select: none; }
+    @media print { .exam-protected { display: none !important; } }
     .od-progress-bar {
         height: 6px;
         background: var(--od-fg-soft);
@@ -40,124 +42,173 @@
 @endpush
 
 @section('content')
+@php
+    $preview = $preview ?? false;
+    $total = $questions->count();
+    $passMark = rtrim(rtrim((string) ($quiz->passing_score ?? 60), '0'), '.');
+@endphp
 <div class="od-page -m-4 md:-m-6 lg:-m-8 p-4 md:p-6 lg:p-8 min-h-full">
-    <div class="max-w-4xl mx-auto">
+    @if($preview)
+        <div class="od-card mb-4" role="status" style="border-color: var(--od-navy);">
+            <p class="text-sm" style="color: var(--od-fg);"><strong>Staff preview.</strong> This is what students see. Nothing you do here is saved or counted, and the dates do not apply. Submit to see your mark and which answers were right.</p>
+            <a href="{{ route('instructor.quizzes.show', $quiz) }}" class="inline-flex items-center min-h-[44px] text-sm font-medium" style="color: var(--od-navy);">Back to the quiz</a>
+        </div>
+    @elseif(!$quiz->exam_mode)
         <x-back-link route="enrollments.show" :routeParams="[$quiz->course]" label="Back to Course" class="mb-4" variant="od" />
+    @endif
 
-        <!-- Quiz Header -->
-        <div class="od-card mb-6">
-            <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-                <div class="flex-1">
-                    <p class="od-meta mb-1">{{ $quiz->course->title }} &bull; {{ $questions->count() }} Questions &bull; Pass: {{ $quiz->passing_score ?? 60 }}%</p>
-                    <h1 class="od-h2">{{ $quiz->title }}</h1>
-                    @if($quiz->description)
-                        <p class="od-lead mt-2">{{ $quiz->description }}</p>
-                    @endif
-                </div>
+    {{-- Phone: timer and progress stay pinned at the top while scrolling --}}
+    <div class="lg:hidden sticky -top-4 md:-top-6 z-30 -mx-4 md:-mx-6 px-4 md:px-6 py-2 mb-4 flex items-center justify-between gap-3" style="background: var(--od-surface); border-bottom: 1px solid var(--od-border);">
+        <span class="text-sm" style="color: var(--od-fg);"><span class="js-answered od-num font-semibold">0</span> of {{ $total }} answered</span>
+        @if($quiz->time_limit_minutes)
+            <span class="inline-flex items-center gap-2 text-base font-bold tabular-nums od-num js-timer" style="color: var(--od-danger);" aria-label="Time remaining">
+                <i class="fas fa-clock text-sm" aria-hidden="true"></i><span>{{ floor($remainingSeconds / 60) }}:{{ str_pad($remainingSeconds % 60, 2, '0', STR_PAD_LEFT) }}</span>
+            </span>
+        @endif
+    </div>
 
-                @if($quiz->time_limit_minutes)
-                    <div class="shrink-0">
-                        <div id="timer-card" class="inline-flex items-center gap-3 px-4 py-3 rounded-xl" style="background: color-mix(in oklch, var(--od-danger) 8%, transparent); border: 1px solid color-mix(in oklch, var(--od-danger) 20%, transparent);">
-                            <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background: color-mix(in oklch, var(--od-danger) 15%, transparent);">
-                                <i class="fas fa-clock text-sm" style="color: var(--od-danger);"></i>
-                            </div>
-                            <div>
-                                <div class="text-xs font-medium uppercase tracking-wide" style="color: var(--od-danger);">Time Remaining</div>
-                                <div id="timer" class="text-xl font-bold tabular-nums od-num" style="color: var(--od-danger);" data-seconds="{{ $remainingSeconds }}">
-                                    {{ floor($remainingSeconds / 60) }}:{{ str_pad($remainingSeconds % 60, 2, '0', STR_PAD_LEFT) }}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem] items-start">
+        <div class="min-w-0 space-y-5">
+            <div class="od-card">
+                <p class="od-meta mb-1">{{ $quiz->course->title }} &bull; {{ $total }} questions &bull; Pass mark {{ $passMark }}%</p>
+                <h1 class="od-h2">{{ $quiz->title }}</h1>
+                @if($quiz->description)
+                    <p class="od-lead mt-2" style="margin-left: 0; max-width: 70ch;">{{ $quiz->description }}</p>
                 @endif
             </div>
 
-            <!-- Progress -->
-            <div class="mt-5 pt-5" style="border-top: 1px solid var(--od-border);">
-                <div class="flex items-center justify-between text-xs mb-2" style="color: var(--od-muted);">
-                    <span>Question <span id="current-q">1</span> of {{ $questions->count() }}</span>
-                    <span>{{ $questions->count() }} total</span>
+            @if($quiz->exam_mode)
+                <div class="od-card" id="exam-rules" style="border-color: var(--od-danger);">
+                    <h2 class="text-base font-semibold mb-1" style="color: var(--od-fg);">Exam rules</h2>
+                    <p class="text-sm max-w-[70ch]" style="color: var(--od-fg);">Stay on this page until you submit. If you switch to another tab or app, you get a warning. You have {{ \App\Models\Quiz::EXAM_WARNINGS }} warnings. The next time you leave, your exam is submitted with the answers you have so far. Copying and pasting are switched off. You can submit once.</p>
                 </div>
-                <div class="od-progress-bar">
-                    <div id="quiz-progress" class="od-progress-bar-fill" style="width: 0%"></div>
+            @endif
+
+            <form action="{{ $preview ? route('instructor.quizzes.preview.check', $quiz) : route('student.quizzes.submit', $quiz) }}" method="POST" id="quiz-form" class="space-y-5{{ $quiz->exam_mode ? ' exam-protected' : '' }}">
+                @csrf
+                @unless($preview)
+                    <input type="hidden" name="attempt_id" value="{{ $attempt->id }}">
+                @endunless
+
+                @foreach($questions as $index => $question)
+                    <div class="od-card question-card scroll-mt-20" id="q-{{ $index + 1 }}" data-index="{{ $index }}">
+                        <div class="flex items-start gap-3 mb-4">
+                            <span class="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center font-semibold text-sm od-num" style="background: var(--od-navy-soft); color: var(--od-navy);">{{ $index + 1 }}</span>
+                            <div class="min-w-0">
+                                <h3 class="text-base font-medium pt-1 leading-relaxed" style="color: var(--od-fg);">{{ $question->question_text }}</h3>
+                                <p class="od-meta mt-1">{{ $question->points }} {{ $question->points == 1 ? 'mark' : 'marks' }}</p>
+                            </div>
+                        </div>
+
+                        <div class="sm:ml-11">
+                            @if($question->question_type === 'Multiple Choice')
+                                <div class="grid gap-2.5 md:grid-cols-2">
+                                    @foreach($question->options as $option)
+                                        <label class="od-option">
+                                            <input type="radio" name="answers[{{ $question->question_id }}]" value="{{ $option->id }}">
+                                            <span class="text-sm" style="color: var(--od-fg);">{{ $option->option_text }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            @elseif($question->question_type === 'True/False')
+                                <div class="grid gap-2.5 md:grid-cols-2">
+                                    @foreach($question->options as $option)
+                                        <label class="od-option">
+                                            <input type="radio" name="answers[{{ $question->question_id }}]" value="{{ $option->option_text }}">
+                                            <span class="text-sm" style="color: var(--od-fg);">{{ $option->option_text }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            @elseif($question->question_type === 'Short Answer' || $question->question_type === 'Fill in Blank')
+                                <label class="sr-only" for="a-{{ $question->question_id }}">Your answer to question {{ $index + 1 }}</label>
+                                <input type="text" id="a-{{ $question->question_id }}" name="answers[{{ $question->question_id }}]" autocomplete="off" autocapitalize="off" spellcheck="false" class="block w-full md:max-w-md rounded-xl border p-3.5 shadow-sm" style="font-size: 16px; border-color: var(--od-border); background: var(--od-surface); color: var(--od-fg);" placeholder="Type one word or term">
+                            @elseif($question->question_type === 'Essay')
+                                <textarea name="answers[{{ $question->question_id }}]" rows="6" class="block w-full rounded-xl border p-3.5 shadow-sm resize-y" style="font-size: 16px; border-color: var(--od-border); background: var(--od-surface); color: var(--od-fg);" placeholder="Write your answer here"></textarea>
+                            @endif
+                        </div>
+                    </div>
+                @endforeach
+
+                <div class="od-card lg:hidden">
+                    <p class="text-sm mb-3" style="color: var(--od-fg);"><span class="js-answered od-num font-semibold">0</span> of {{ $total }} answered. Check your answers before you submit. You can submit once.</p>
+                    <button type="submit" class="od-btn od-btn-navy od-btn-lg w-full justify-center" style="min-height: 48px;">
+                        <i class="fas fa-paper-plane" aria-hidden="true"></i> {{ $quiz->exam_mode ? 'Submit exam' : 'Submit quiz' }}
+                    </button>
                 </div>
-            </div>
+            </form>
         </div>
 
-        <!-- Quiz Form -->
-        <form action="{{ route('student.quizzes.submit', $quiz) }}" method="POST" id="quiz-form" class="space-y-5">
-            @csrf
-            <input type="hidden" name="attempt_id" value="{{ $attempt->id }}">
-
-            @foreach($questions as $index => $question)
-                <div class="od-card question-card" data-index="{{ $index }}">
-                    <div class="flex items-start gap-3 mb-4">
-                        <span class="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center font-semibold text-sm od-num" style="background: var(--od-navy-soft); color: var(--od-navy);">
-                            {{ $index + 1 }}
-                        </span>
-                        <h3 class="text-base font-medium pt-1 leading-relaxed" style="color: var(--od-fg);">{{ $question->question_text }}</h3>
-                    </div>
-
-                    <div class="ml-11 space-y-2.5">
-                        @if($question->question_type === 'Multiple Choice')
-                            @foreach($question->options as $option)
-                                <label class="od-option">
-                                    <input type="radio" name="answers[{{ $question->question_id }}]" value="{{ $option->id }}">
-                                    <span class="text-sm" style="color: var(--od-fg);">{{ $option->option_text }}</span>
-                                </label>
-                            @endforeach
-                        @elseif($question->question_type === 'True/False')
-                            @foreach($question->options as $option)
-                                <label class="od-option">
-                                    <input type="radio" name="answers[{{ $question->question_id }}]" value="{{ $option->option_text }}">
-                                    <span class="text-sm" style="color: var(--od-fg);">{{ $option->option_text }}</span>
-                                </label>
-                            @endforeach
-                        @elseif($question->question_type === 'Short Answer' || $question->question_type === 'Fill in Blank')
-                            <input type="text" name="answers[{{ $question->question_id }}]" class="block w-full rounded-xl border text-sm p-3.5 shadow-sm" style="border-color: var(--od-border); background: var(--od-surface); color: var(--od-fg);" placeholder="Enter your answer...">
-                        @elseif($question->question_type === 'Essay')
-                            <textarea name="answers[{{ $question->question_id }}]" rows="6" class="block w-full rounded-xl border text-sm p-3.5 shadow-sm resize-y" style="border-color: var(--od-border); background: var(--od-surface); color: var(--od-fg);" placeholder="Write your essay response here..."></textarea>
-                        @endif
-                    </div>
+        {{-- Computer: side panel stays in view --}}
+        <aside class="hidden lg:block sticky top-4 space-y-4" aria-label="Exam progress">
+            @if($quiz->time_limit_minutes)
+                <div id="timer-card" class="od-card">
+                    <p class="text-xs font-medium uppercase tracking-wide" style="color: var(--od-danger);">Time left</p>
+                    <p id="timer" class="text-3xl font-bold tabular-nums od-num js-timer" style="color: var(--od-danger);" data-seconds="{{ $remainingSeconds }}"><span>{{ floor($remainingSeconds / 60) }}:{{ str_pad($remainingSeconds % 60, 2, '0', STR_PAD_LEFT) }}</span></p>
                 </div>
-            @endforeach
+            @endif
 
-            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pt-2">
-                <p class="text-sm" style="color: var(--od-muted);">
-                    <i class="fas fa-info-circle mr-1" style="color: var(--od-navy);"></i>
-                    Make sure to answer all questions before submitting.
-                </p>
-                <button type="submit" class="od-btn od-btn-primary od-btn-lg">
-                    <i class="fas fa-paper-plane"></i> Submit Quiz
-                </button>
+            <div class="od-card">
+                <div class="flex items-center justify-between text-sm mb-2" style="color: var(--od-fg);">
+                    <span><span class="js-answered od-num font-semibold" id="current-q">0</span> of {{ $total }} answered</span>
+                </div>
+                <div class="od-progress-bar mb-4"><div id="quiz-progress" class="od-progress-bar-fill" style="width: 0%"></div></div>
+                <p class="od-meta mb-2">Go to a question</p>
+                <nav class="grid grid-cols-6 gap-1.5" aria-label="Questions">
+                    @foreach($questions as $index => $question)
+                        <a href="#q-{{ $index + 1 }}" class="js-qnav flex items-center justify-center h-9 rounded-md text-xs font-semibold od-num" data-index="{{ $index }}" style="border: 1px solid var(--od-border); color: var(--od-fg);" aria-label="Question {{ $index + 1 }}">{{ $index + 1 }}</a>
+                    @endforeach
+                </nav>
+                <p class="od-meta mt-2">Filled squares are answered.</p>
             </div>
-        </form>
+
+            @if($quiz->exam_mode)
+                <div class="od-card" id="exam-warning-count">
+                    <p class="text-sm font-medium" style="color: var(--od-danger);">Warnings used: <span id="exam-leaves" class="od-num">{{ $preview ? 0 : min((int) $attempt->leave_count, \App\Models\Quiz::EXAM_WARNINGS) }}</span> of {{ \App\Models\Quiz::EXAM_WARNINGS }}</p>
+                </div>
+            @endif
+
+            <button type="submit" form="quiz-form" class="od-btn od-btn-navy od-btn-lg w-full justify-center" style="min-height: 48px;">
+                <i class="fas fa-paper-plane" aria-hidden="true"></i> {{ $quiz->exam_mode ? 'Submit exam' : 'Submit quiz' }}
+            </button>
+        </aside>
     </div>
 </div>
+
+@if($quiz->exam_mode)
+<div id="exam-dialog" class="fixed inset-0 z-50 hidden items-center justify-center p-4" style="background: rgba(15, 23, 42, .6);" role="alertdialog" aria-modal="true" aria-labelledby="exam-dialog-title">
+    <div class="od-card max-w-md w-full">
+        <h2 id="exam-dialog-title" class="text-lg font-semibold mb-2" style="color: var(--od-fg);">You left the exam page</h2>
+        <p id="exam-dialog-text" class="text-sm mb-4" style="color: var(--od-fg);"></p>
+        <button type="button" id="exam-dialog-ok" class="od-btn od-btn-primary" style="min-height: 44px;">Back to my exam</button>
+    </div>
+</div>
+@endif
 
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    const timerEl = document.getElementById('timer');
+    const timerEls = document.querySelectorAll('.js-timer span');
     const timerCard = document.getElementById('timer-card');
     const form = document.getElementById('quiz-form');
     const quizId = {{ $quiz->id }};
-    const attemptId = {{ $attempt->id }};
-    const storageKey = 'quiz_draft_' + quizId + '_' + attemptId;
+    const attemptId = {{ $preview ?? false ? 0 : $attempt->id }};
+    const storageKey = ({{ ($preview ?? false) ? 'true' : 'false' }} ? 'quiz_preview_' + quizId : 'quiz_draft_' + quizId + '_' + attemptId);
+    let submitting = false;
 
     // Timer
     @if($remainingSeconds)
-    let totalSeconds = parseInt(timerEl.dataset.seconds);
+    let totalSeconds = {{ (int) $remainingSeconds }};
     function updateTimer() {
         if (totalSeconds <= 0) {
+            submitting = true;
             form.submit();
             return;
         }
         totalSeconds--;
         const m = Math.floor(totalSeconds / 60);
         const s = totalSeconds % 60;
-        timerEl.textContent = m + ':' + s.toString().padStart(2, '0');
-        if (totalSeconds < 60) {
+        timerEls.forEach(el => el.textContent = m + ':' + s.toString().padStart(2, '0'));
+        if (totalSeconds < 60 && timerCard) {
             timerCard.style.animation = 'pulse 1s infinite';
         }
     }
@@ -166,7 +217,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Progress tracking
     const progressBar = document.getElementById('quiz-progress');
-    const currentQLabel = document.getElementById('current-q');
     const totalQuestions = {{ $questions->count() }};
 
     function updateProgress() {
@@ -175,10 +225,15 @@ document.addEventListener('DOMContentLoaded', function() {
             const inputs = card.querySelectorAll('input[type="radio"]:checked, input[type="text"], textarea');
             const hasAnswer = Array.from(inputs).some(i => i.checked || (i.value && i.value.trim()));
             if (hasAnswer) answered++;
+            const nav = document.querySelector('.js-qnav[data-index="' + card.dataset.index + '"]');
+            if (nav) {
+                nav.style.background = hasAnswer ? 'var(--od-navy)' : '';
+                nav.style.color = hasAnswer ? '#fff' : 'var(--od-fg)';
+                nav.style.borderColor = hasAnswer ? 'var(--od-navy)' : 'var(--od-border)';
+            }
         });
-        const pct = (answered / totalQuestions) * 100;
-        progressBar.style.width = pct + '%';
-        currentQLabel.textContent = Math.max(1, answered);
+        if (progressBar) progressBar.style.width = (answered / totalQuestions * 100) + '%';
+        document.querySelectorAll('.js-answered').forEach(el => el.textContent = answered);
     }
 
     form.addEventListener('change', updateProgress);
@@ -229,9 +284,88 @@ document.addEventListener('DOMContentLoaded', function() {
     setInterval(saveDraft, 30000);
 
     form.addEventListener('submit', function() {
+        submitting = true;
+        saveDraft();
         localStorage.removeItem(storageKey);
         localStorage.removeItem(storageKey + '_time');
     });
+
+    @if($quiz->exam_mode)
+    // Exam mode: count each time the student leaves the page for 2 seconds
+    // or more, warn the first {{ \App\Models\Quiz::EXAM_WARNINGS }} times, then submit.
+    (function () {
+        const warnings = {{ \App\Models\Quiz::EXAM_WARNINGS }};
+        const preview = {{ ($preview ?? false) ? 'true' : 'false' }};
+        const leftUrl = {!! json_encode($preview ?? false ? null : route('student.quizzes.left', [$quiz, $attempt])) !!};
+        const csrf = document.querySelector('input[name=_token]').value;
+        const dialog = document.getElementById('exam-dialog');
+        const dialogText = document.getElementById('exam-dialog-text');
+        const leavesEl = document.getElementById('exam-leaves');
+        let count = {{ ($preview ?? false) ? 0 : (int) $attempt->leave_count }};
+        let awaySince = null;
+
+        function lockAndSubmit(message) {
+            submitting = true;
+            dialogText.textContent = message;
+            document.getElementById('exam-dialog-title').textContent = 'Your exam has been submitted';
+            document.getElementById('exam-dialog-ok').classList.add('hidden');
+            dialog.classList.remove('hidden'); dialog.classList.add('flex');
+            form.submit();
+        }
+
+        // Locked out earlier (for example the page was reloaded): submit what is saved.
+        if (!preview && {{ ($preview ?? false) ? 'false' : ($attempt->locked_out ? 'true' : 'false') }}) {
+            lockAndSubmit('You left the exam page more than ' + warnings + ' times, so your answers were submitted.');
+            return;
+        }
+
+        function away() { if (!submitting && awaySince === null) awaySince = Date.now(); }
+        function back() {
+            if (submitting || awaySince === null) return;
+            const seconds = (Date.now() - awaySince) / 1000;
+            awaySince = null;
+            if (seconds < 2) return;
+            saveDraft();
+            const counted = preview
+                ? Promise.resolve({ count: count + 1, locked: count + 1 > warnings })
+                : fetch(leftUrl, { method: 'POST', headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' }, credentials: 'same-origin' })
+                    .then(r => r.ok ? r.json() : { count: count + 1, locked: count + 1 > warnings })
+                    .catch(() => ({ count: count + 1, locked: count + 1 > warnings }));
+            counted.then(function (res) {
+                count = res.count;
+                leavesEl.textContent = Math.min(count, warnings);
+                if (res.locked) {
+                    lockAndSubmit('You left the exam page more than ' + warnings + ' times, so your answers have been submitted.');
+                    return;
+                }
+                const left = warnings - count;
+                dialogText.textContent = 'Warning ' + count + ' of ' + warnings + '. Stay on this page until you submit. '
+                    + (left > 0 ? 'You have ' + left + ' warning' + (left === 1 ? '' : 's') + ' left. ' : 'This was your last warning. ')
+                    + 'If you leave again after your last warning, your exam is submitted with the answers you have so far.';
+                dialog.classList.remove('hidden'); dialog.classList.add('flex');
+                document.getElementById('exam-dialog-ok').focus();
+            });
+        }
+        document.addEventListener('visibilitychange', () => document.hidden ? away() : back());
+        window.addEventListener('blur', away);
+        window.addEventListener('focus', back);
+        document.getElementById('exam-dialog-ok').addEventListener('click', function () {
+            dialog.classList.add('hidden'); dialog.classList.remove('flex');
+        });
+
+        // No copying of questions, no pasting answers in, no right-click menu.
+        ['copy', 'cut', 'paste', 'contextmenu', 'dragstart'].forEach(function (type) {
+            document.addEventListener(type, function (e) { e.preventDefault(); });
+        });
+        document.addEventListener('keydown', function (e) {
+            const k = (e.key || '').toLowerCase();
+            if ((e.ctrlKey || e.metaKey) && ['c', 'x', 'v', 'p', 's', 'u', 'a'].includes(k)) e.preventDefault();
+        });
+        window.addEventListener('beforeunload', function (e) {
+            if (!submitting) { saveDraft(); e.preventDefault(); e.returnValue = ''; }
+        });
+    })();
+    @endif
 });
 </script>
 @endpush

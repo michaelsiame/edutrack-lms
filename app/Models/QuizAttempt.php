@@ -23,9 +23,13 @@ class QuizAttempt extends Model
         'time_spent_minutes',
         'ip_address',
         'source',
+        'leave_count',
+        'locked_out',
     ];
 
     protected $casts = [
+        'leave_count' => 'integer',
+        'locked_out' => 'boolean',
         'started_at' => 'datetime',
         'submitted_at' => 'datetime',
         'completed_at' => 'datetime',

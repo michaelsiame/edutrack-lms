@@ -25,7 +25,7 @@
                         <div class="text-3xl font-bold" style="color: {{ $attempt->isPassed() ? 'var(--od-green)' : 'var(--od-danger)' }}; font-family: var(--font-display);">
                             {{ $attempt->score }}%
                         </div>
-                        <div class="od-meta">Pass: {{ $attempt->quiz->passing_score ?? 60 }}%</div>
+                        <div class="od-meta">Pass mark {{ rtrim(rtrim((string) ($attempt->quiz->passing_score ?? 60), '0'), '.') }}%</div>
                     </div>
                     @if($attempt->isPassed())
                         <span class="od-badge od-badge-success">Passed</span>
@@ -36,14 +36,24 @@
             </div>
         </div>
 
+        @if($examStillOpen ?? false)
+            <div class="od-card mb-6" role="status">
+                <p class="font-medium text-sm" style="color: var(--od-fg);">Your exam has been submitted.</p>
+                <p class="od-meta mt-1">The questions and your answers will show here after the exam closes on {{ $attempt->quiz->available_until->format('l j F \\a\\t H:i') }}.</p>
+            </div>
+        @else
         @unless($revealAnswers ?? true)
             <div class="od-card mb-6" style="border-left: 4px solid var(--od-accent); background: color-mix(in oklch, var(--od-accent) 6%, transparent);">
                 <div class="flex items-start gap-3">
                     <i class="fas fa-lock mt-0.5" style="color: var(--od-accent);"></i>
                     <div>
-                        <p class="font-medium text-sm" style="color: var(--od-fg);">Correct answers are hidden for now</p>
+                        <p class="font-medium text-sm" style="color: var(--od-fg);">{{ ($attemptsLeft ?? 0) > 0 ? 'Correct answers are hidden for now' : 'Correct answers are not shown for this one' }}</p>
                         <p class="od-meta mt-1">
-                            You can review your score and which questions you missed, but the correct answers stay hidden so your retries are fair.
+                            @if(($attemptsLeft ?? 0) > 0)
+                            You can see your score, but the correct answers stay hidden so your next try is fair.
+                            @else
+                            Your mark is above. Ask your lecturer if you want to go through your answers.
+                            @endif
                             @if(($attemptsLeft ?? 0) > 0)
                                 You have <strong>{{ $attemptsLeft }}</strong> attempt{{ $attemptsLeft !== 1 ? 's' : '' }} left. Answers unlock once you pass or use them all.
                             @endif
@@ -124,7 +134,7 @@
 
                             <div class="mt-2 text-xs">
                                 @if(!$reveal)
-                                    <span style="color: var(--od-navy);" class="font-semibold"><i class="fas fa-lock mr-1"></i>Result hidden until answers unlock</span>
+                                    <span style="color: var(--od-navy);" class="font-semibold"><i class="fas fa-lock mr-1"></i>{{ ($attemptsLeft ?? 0) > 0 ? 'Result hidden until answers unlock' : 'Result not shown' }}</span>
                                 @elseif($isCorrect)
                                     <span style="color: var(--od-green);" class="font-semibold"><i class="fas fa-check mr-1"></i>Correct (+{{ $answer->points_earned }} pts)</span>
                                 @else
@@ -137,6 +147,7 @@
             @endforeach
         </div>
 
+        @endif
         <div class="mt-8 flex flex-col sm:flex-row justify-center gap-4">
             <a href="{{ route('student.quizzes.attempts', $attempt->quiz) }}" class="od-btn od-btn-secondary">
                 <i class="fas fa-arrow-left"></i> Back to Attempts

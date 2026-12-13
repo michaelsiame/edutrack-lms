@@ -80,6 +80,10 @@ class QuizController extends Controller
             ->where('status', 'In Progress')
             ->first();
 
+        if ($quiz->exam_mode || $quiz->excludes($studentId)) {
+            return response()->json(['success' => false, 'message' => 'Open this exam on the website.'], 403);
+        }
+
         if (!$attempt && ($closedMessage = $quiz->availabilityMessage())) {
             return response()->json(['success' => false, 'message' => $closedMessage], 403);
         }

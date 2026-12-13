@@ -326,6 +326,9 @@ Route::prefix('instructor')->middleware(['auth', 'instructor'])->name('instructo
 
     // Quiz Attempts & Grading
     Route::get('/quizzes/{quiz}/attempts', [App\Http\Controllers\Instructor\QuizController::class, 'attempts'])->name('quizzes.attempts');
+    Route::get('/quizzes/{quiz}/preview', [App\Http\Controllers\Instructor\QuizController::class, 'preview'])->name('quizzes.preview');
+    Route::post('/quizzes/{quiz}/preview', [App\Http\Controllers\Instructor\QuizController::class, 'checkPreview'])->name('quizzes.preview.check');
+    Route::get('/quizzes/{quiz}/mark-schedule', [App\Http\Controllers\Instructor\QuizController::class, 'markSchedule'])->name('quizzes.mark-schedule');
     Route::post('/quizzes/{quiz}/record-score', [App\Http\Controllers\Instructor\QuizController::class, 'recordScore'])->name('quizzes.record-score');
     Route::get('/quizzes/{quiz}/attempts/{attempt}/grade', [App\Http\Controllers\Instructor\QuizController::class, 'grade'])->name('quizzes.attempts.grade');
     Route::post('/quizzes/{quiz}/attempts/{attempt}/grade', [App\Http\Controllers\Instructor\QuizController::class, 'saveGrades'])->name('quizzes.attempts.grade.save');
@@ -360,6 +363,7 @@ Route::prefix('student')->middleware(['auth', 'student'])->name('student.')->gro
     // Quizzes
     Route::get('/quizzes', [App\Http\Controllers\Student\QuizController::class, 'index'])->name('quizzes.index');
     Route::get('/quizzes/{quiz}/take', [App\Http\Controllers\Student\QuizController::class, 'take'])->name('quizzes.take');
+    Route::post('/quizzes/{quiz}/attempts/{attempt}/left', [App\Http\Controllers\Student\QuizController::class, 'left'])->name('quizzes.left')->middleware('throttle:60,1');
     Route::get('/courses/{course}/lessons/{lesson}/download', [App\Http\Controllers\Student\LearningController::class, 'download'])->name('learning.download');
     Route::match(['get', 'post'], '/quizzes/{quiz}/submit', [App\Http\Controllers\Student\QuizController::class, 'submit'])->name('quizzes.submit');
     Route::get('/quizzes/{quiz}/attempts', [App\Http\Controllers\Student\QuizController::class, 'attempts'])->name('quizzes.attempts');

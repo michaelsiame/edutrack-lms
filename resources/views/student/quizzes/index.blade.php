@@ -19,7 +19,7 @@
         <p class="od-meta mb-4">{{ $totalQuizzes }} quiz{{ $totalQuizzes !== 1 ? 'zes' : '' }} across {{ count($courses) }} course{{ count($courses) !== 1 ? 's' : '' }}</p>
 
         @foreach($courses as $group)
-            <div class="od-card mb-5" x-data="{ open: false }">
+            <div class="od-card mb-5" x-data="{ open: true }">
                 {{-- Course header --}}
                 <button type="button" @click="open = !open"
                     class="w-full flex items-center justify-between text-left">
@@ -68,7 +68,7 @@
                                     <td>
                                         <div class="font-medium text-sm">{{ $item['quiz']->title }}</div>
                                         <div class="od-meta">
-                                            Pass: {{ $item['quiz']->passing_score ?? 60 }}%
+                                            Pass: {{ rtrim(rtrim((string) ($item['quiz']->passing_score ?? 60), '0'), '.') }}%
                                             @if($item['quiz']->time_limit_minutes)
                                                 · {{ $item['quiz']->time_limit_minutes }} min
                                             @endif

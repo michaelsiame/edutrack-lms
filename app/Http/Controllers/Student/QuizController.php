@@ -60,7 +60,7 @@ class QuizController extends Controller
             $items = [];
 
             foreach ($course->quizzes as $quiz) {
-                if (!$quiz->is_published) continue;
+                if (!$quiz->is_published || $quiz->excludes($studentId)) continue;
 
                 $attempts = $allAttempts->get($quiz->id, collect());
                 $completedAttempts = $attempts->whereIn('status', ['Graded', 'Submitted']);
@@ -171,7 +171,10 @@ class QuizController extends Controller
         $revealAnswers = ($quiz->show_correct_answers ?? true) && ($hasPassed || $attemptsExhausted);
         $attemptsLeft = $quiz->max_attempts ? max(0, $quiz->max_attempts - $completedCount) : null;
 
-        return view('student.quiz-attempts.show', compact('attempt', 'revealAnswers', 'attemptsLeft', 'hasPassed'));
+        // An exam still open to others: show the mark only, not the questions.
+        $examStillOpen = $quiz->exam_mode && $quiz->available_until && $quiz->available_until->isFuture();
+
+        return view('student.quiz-attempts.show', compact('attempt', 'revealAnswers', 'attemptsLeft', 'hasPassed', 'examStillOpen'));
     }
 
     public function take(Quiz $quiz)
@@ -188,6 +191,10 @@ class QuizController extends Controller
 
         if (!$quiz->is_published) {
             abort(404);
+        }
+
+        if ($quiz->excludes($this->studentId())) {
+            return redirect()->route('student.quizzes.index')->with('error', 'You are not down to sit '.$quiz->title.'. Please speak to your lecturer.');
         }
 
         $quiz->load(['questions.options', 'course']);
@@ -260,6 +267,26 @@ class QuizController extends Controller
         return view('student.learning.quiz', compact('quiz', 'questions', 'attempt', 'remainingSeconds'));
     }
 
+    /**
+     * Exam mode: the page reports each time the student left it (another tab
+     * or app). Counted here so a reload cannot reset it. The leave after the
+     * last warning locks the attempt; the page then submits what it has.
+     */
+    public function left(Quiz $quiz, QuizAttempt $attempt)
+    {
+        abort_unless($attempt->quiz_id === $quiz->id && $attempt->student_id === $this->studentId(), 403);
+        if (!$quiz->exam_mode || $attempt->status !== 'In Progress') {
+            return response()->json(['count' => $attempt->leave_count, 'locked' => $attempt->locked_out]);
+        }
+
+        $attempt->increment('leave_count');
+        if ($attempt->leave_count > Quiz::EXAM_WARNINGS) {
+            $attempt->update(['locked_out' => true]);
+        }
+
+        return response()->json(['count' => $attempt->leave_count, 'locked' => $attempt->locked_out, 'warnings' => Quiz::EXAM_WARNINGS]);
+    }
+
     public function submit(Request $request, Quiz $quiz)
     {
         if ($request->isMethod('get')) {
@@ -278,7 +305,7 @@ class QuizController extends Controller
         $quiz->load('questions.options');
 
         $validated = $request->validate([
-            'answers' => ['required', 'array'],
+            'answers' => [$quiz->exam_mode ? 'nullable' : 'required', 'array'],
             'attempt_id' => ['required', 'integer'],
         ]);
 
@@ -296,66 +323,29 @@ class QuizController extends Controller
                 ->with('error', 'Time limit exceeded. Your attempt has been abandoned.');
         }
 
-        $answers = $validated['answers'];
-        $totalPoints = 0;
-        $earnedPoints = 0;
-        $hasEssay = false;
+        $answers = $validated['answers'] ?? [];
 
-        DB::transaction(function () use ($attempt, $quiz, $answers, $timeSpent, &$totalPoints, &$earnedPoints, &$hasEssay, $enrollment) {
+        DB::transaction(function () use ($attempt, $quiz, $answers, $timeSpent, $enrollment) {
             // Clear any existing answers for this attempt (in case of resubmit)
             QuizAnswer::where('attempt_id', $attempt->id)->delete();
 
-            foreach ($quiz->questions as $question) {
-                $totalPoints += $question->points;
-                $answerValue = $answers[$question->question_id] ?? null;
-                $isCorrect = false;
-                $pointsEarned = 0;
-                $selectedOptionId = null;
-                $answerText = null;
-
-                if ($question->question_type === 'Multiple Choice') {
-                    $selectedOptionId = is_numeric($answerValue) ? (int) $answerValue : null;
-                    if ($selectedOptionId) {
-                        $correctOption = $question->options->firstWhere('is_correct', true);
-                        $isCorrect = $correctOption && $correctOption->id == $selectedOptionId;
-                    }
-                } elseif ($question->question_type === 'True/False') {
-                    $answerText = $answerValue;
-                    $correctOption = $question->options->firstWhere('is_correct', true);
-                    $isCorrect = $correctOption && strtolower($correctOption->option_text) === strtolower($answerValue);
-                } elseif ($question->question_type === 'Short Answer' || $question->question_type === 'Fill in Blank') {
-                    $answerText = $answerValue;
-                    $isCorrect = $question->acceptsAnswer(is_string($answerValue) ? $answerValue : null);
-                } elseif ($question->question_type === 'Essay') {
-                    $answerText = $answerValue;
-                    $hasEssay = true;
-                    // Essays are manually graded - don't auto-mark as correct
-                    $isCorrect = false;
-                    $pointsEarned = 0;
-                }
-
-                if ($question->question_type !== 'Essay') {
-                    $pointsEarned = $isCorrect ? $question->points : 0;
-                }
-                $earnedPoints += $pointsEarned;
-
+            $result = $quiz->mark($answers);
+            foreach ($result['rows'] as $row) {
                 QuizAnswer::create([
                     'attempt_id' => $attempt->id,
-                    'question_id' => $question->question_id,
-                    'selected_option_id' => $selectedOptionId,
-                    'answer_text' => $answerText,
-                    'is_correct' => $isCorrect,
-                    'points_earned' => $pointsEarned,
+                    'question_id' => $row['question']->question_id,
+                    'selected_option_id' => $row['selected_option_id'],
+                    'answer_text' => $row['answer_text'],
+                    'is_correct' => $row['is_correct'],
+                    'points_earned' => $row['points_earned'],
                 ]);
             }
-
-            $score = $totalPoints > 0 ? round(($earnedPoints / $totalPoints) * 100, 2) : 0;
 
             $attempt->update([
                 'submitted_at' => now(),
                 'completed_at' => now(),
-                'status' => $hasEssay ? 'Submitted' : 'Graded',
-                'score' => $score,
+                'status' => $result['has_essay'] ? 'Submitted' : 'Graded',
+                'score' => $result['score'],
                 'time_spent_minutes' => $timeSpent,
             ]);
 

@@ -77,6 +77,7 @@ class QuizController extends Controller
             'time_limit_minutes' => $validated['time_limit'] ?? null,
             'max_attempts' => $validated['max_attempts'] ?? 1,
             'is_published' => $request->boolean('is_published'),
+            'exam_mode' => $request->boolean('exam_mode'),
         ]);
 
         return redirect()->route('instructor.quizzes.show', $quiz)
@@ -127,6 +128,7 @@ class QuizController extends Controller
             'time_limit_minutes' => $validated['time_limit'] ?? null,
             'max_attempts' => $validated['max_attempts'] ?? 1,
             'is_published' => $request->boolean('is_published'),
+            'exam_mode' => $request->boolean('exam_mode'),
         ]);
 
         return redirect()->route('instructor.quizzes.show', $quiz)
@@ -155,6 +157,109 @@ class QuizController extends Controller
             ->get();
 
         return view('instructor.quizzes.attempts', compact('quiz', 'attempts', 'enrolledStudents'));
+    }
+
+    /**
+     * Staff preview: the quiz exactly as students see it, with no attempt
+     * saved and the dates ignored, so it can be tried before the students sit it.
+     */
+    public function preview(Quiz $quiz)
+    {
+        $this->authorizeInstructor($quiz);
+        $quiz->load(['questions.options', 'course']);
+
+        return view('student.learning.quiz', [
+            'quiz' => $quiz,
+            'questions' => $quiz->questions,
+            'attempt' => new QuizAttempt(['started_at' => now()]),
+            'remainingSeconds' => $quiz->time_limit_minutes ? $quiz->time_limit_minutes * 60 : null,
+            'preview' => true,
+        ]);
+    }
+
+    /** Mark a preview without saving it. */
+    public function checkPreview(Request $request, Quiz $quiz)
+    {
+        $this->authorizeInstructor($quiz);
+        $result = $quiz->mark((array) $request->input('answers', []));
+
+        return view('instructor.quizzes.preview-result', compact('quiz', 'result'));
+    }
+
+    /**
+     * Mark schedule: every student on the course with their mark for this
+     * quiz (best finished attempt), ready to print or download as CSV.
+     */
+    public function markSchedule(Request $request, Quiz $quiz)
+    {
+        $this->authorizeInstructor($quiz);
+        $quiz->load(['course', 'questions']);
+        $totalMarks = (int) $quiz->questions->sum('points');
+
+        $enrollments = $quiz->course->enrollments()
+            ->where('enrollment_status', '!=', 'Dropped')
+            ->with(['user', 'student'])
+            ->get()
+            ->sortBy(fn ($e) => mb_strtolower(trim($e->user?->full_name ?? '')))
+            ->values();
+
+        $attempts = QuizAttempt::where('quiz_id', $quiz->id)
+            ->whereIn('student_id', $enrollments->pluck('student_id'))
+            ->get()
+            ->groupBy('student_id');
+
+        $rows = $enrollments->map(function ($e) use ($attempts, $quiz, $totalMarks) {
+            $mine = $attempts->get($e->student_id, collect());
+            $done = $mine->whereIn('status', ['Graded', 'Submitted'])->sortByDesc('score')->first();
+            $open = $mine->firstWhere('status', 'In Progress');
+            $shown = $done ?? $open;
+            $score = $done ? (float) $done->score : null;
+
+            if ($quiz->excludes($e->student_id)) {
+                return ['student_number' => $e->student?->student_number, 'name' => trim($e->user?->full_name ?? ''), 'marks' => null,
+                    'score' => null, 'result' => 'Not sitting', 'minutes' => null, 'left_page' => 0, 'locked_out' => false, 'submitted_at' => null];
+            }
+
+            return [
+                'student_number' => $e->student?->student_number,
+                'name' => trim($e->user?->full_name ?? ''),
+                'marks' => $score === null ? null : round($score * $totalMarks / 100, 1),
+                'score' => $score,
+                'result' => $done
+                    ? ($done->status === 'Submitted' ? 'To be marked' : ($score >= (float) ($quiz->passing_score ?? 60) ? 'Pass' : 'Fail'))
+                    : ($open ? 'Still writing' : 'Did not write'),
+                'minutes' => $done?->time_spent_minutes,
+                'left_page' => $shown?->leave_count ?? 0,
+                'locked_out' => (bool) ($shown?->locked_out),
+                'submitted_at' => $done?->submitted_at,
+            ];
+        });
+
+        if ($request->query('format') === 'csv') {
+            $filename = \Illuminate\Support\Str::slug($quiz->title).'-mark-schedule.csv';
+
+            return response()->streamDownload(function () use ($rows, $totalMarks) {
+                $out = fopen('php://output', 'w');
+                fputcsv($out, ['No.', 'Student number', 'Name', "Marks (out of $totalMarks)", 'Score %', 'Result', 'Minutes taken', 'Times left the page', 'Submitted']);
+                foreach ($rows as $i => $r) {
+                    fputcsv($out, [$i + 1, $r['student_number'], $r['name'], $r['marks'], $r['score'], $r['result'], $r['minutes'],
+                        $r['left_page'].($r['locked_out'] ? ' (submitted for leaving)' : ''), $r['submitted_at']?->format('Y-m-d H:i')]);
+                }
+                fclose($out);
+            }, $filename, ['Content-Type' => 'text/csv']);
+        }
+
+        $written = $rows->whereNotNull('score');
+        $summary = [
+            'students' => $rows->where('result', '!=', 'Not sitting')->count(),
+            'written' => $written->count(),
+            'passed' => $rows->where('result', 'Pass')->count(),
+            'average' => $written->count() ? round($written->avg('score'), 1) : null,
+            'highest' => $written->max('score'),
+            'lowest' => $written->min('score'),
+        ];
+
+        return view('instructor.quizzes.mark-schedule', compact('quiz', 'rows', 'summary', 'totalMarks'));
     }
 
     /**

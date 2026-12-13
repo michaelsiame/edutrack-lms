@@ -11,6 +11,7 @@
         </a>
         <h1 class="text-xl font-bold text-gray-900 dark:text-white mt-2">Submissions: {{ $quiz->title }}</h1>
         <p class="od-meta">{{ $attempts->total() }} attempt{{ $attempts->total() !== 1 ? 's' : '' }}</p>
+        <a href="{{ route('instructor.quizzes.mark-schedule', $quiz) }}" class="text-sm font-medium" style="color: var(--od-navy);">Mark schedule (print or download)</a>
     </div>
 
     @if(session('success'))

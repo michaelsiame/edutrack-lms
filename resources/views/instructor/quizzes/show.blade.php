@@ -17,7 +17,13 @@
                 </div>
                 <p class="text-gray-600 dark:text-gray-400">{{ $quiz->course->title }}</p>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('instructor.quizzes.preview', $quiz) }}" class="inline-flex items-center px-3 py-2 min-h-[44px] border border-primary-600 text-primary-700 hover:bg-primary-50 text-sm font-medium rounded-lg transition-colors">
+                    <i class="fas fa-eye mr-2" aria-hidden="true"></i>Try it as a student
+                </a>
+                <a href="{{ route('instructor.quizzes.mark-schedule', $quiz) }}" class="inline-flex items-center px-3 py-2 min-h-[44px] border border-primary-600 text-primary-700 hover:bg-primary-50 text-sm font-medium rounded-lg transition-colors">
+                    <i class="fas fa-table mr-2" aria-hidden="true"></i>Mark schedule
+                </a>
                 <a href="{{ route('instructor.quizzes.attempts', $quiz) }}" class="inline-flex items-center px-3 py-2 bg-secondary-600 hover:bg-secondary-700 text-white text-sm font-medium rounded-lg transition-colors">
                     <i class="fas fa-clipboard-check mr-2"></i>Grade Submissions
                 </a>
@@ -37,11 +43,11 @@
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
             <div class="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
                 <p class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide">Questions</p>
-                <p class="text-xl font-bold text-gray-900 dark:text-white mt-1">{{ $quiz->questions_count ?? 0 }}</p>
+                <p class="text-xl font-bold text-gray-900 dark:text-white mt-1">{{ $quiz->questions->count() }}</p>
             </div>
             <div class="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
                 <p class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide">Passing Score</p>
-                <p class="text-xl font-bold text-gray-900 dark:text-white mt-1">{{ $quiz->passing_score }}%</p>
+                <p class="text-xl font-bold text-gray-900 dark:text-white mt-1">{{ rtrim(rtrim((string) $quiz->passing_score, '0'), '.') }}%</p>
             </div>
             <div class="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
                 <p class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide">Time Limit</p>
