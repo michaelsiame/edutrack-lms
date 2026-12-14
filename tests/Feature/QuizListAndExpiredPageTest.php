@@ -69,6 +69,11 @@ class QuizListAndExpiredPageTest extends TestCase
             ->assertSessionHasInput('email', 'student@example.com')
             ->assertSessionMissing('_old_input.password');
 
+        // The login form posts to its own address: back to /login, not home.
+        Route::middleware('web')->post('/_test/form', fn () => abort(419));
+        $this->from('/_test/form')->post('/_test/form', ['email' => 'a@example.com'])
+            ->assertRedirect('/_test/form')->assertSessionHas('warning');
+
         // An app or script asking for JSON still gets the plain 419.
         $this->postJson('/_test/expired')->assertStatus(419);
     }

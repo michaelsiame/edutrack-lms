@@ -39,10 +39,9 @@ class Handler extends ExceptionHandler
                 return null;
             }
 
-            $back = url()->previous();
-            if ($back === $request->fullUrl() || $back === '') {
-                $back = url('/');
-            }
+            // Usually the same page the form is on (the login form posts to /login).
+            // The redirect is a GET, which never fails this check, so it cannot loop.
+            $back = url()->previous() ?: url('/');
 
             return redirect()->to($back)
                 ->withInput($request->except(array_merge($this->dontFlash, ['_token'])))
