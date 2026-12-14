@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 
 class QuizController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $user = auth()->user();
         $instructor = $user->instructor;
@@ -28,10 +28,16 @@ class QuizController extends Controller
                 $query->whereHas('course', fn ($q) => $q->where('instructor_id', $instructor->id));
             })
             ->join('courses', 'courses.id', '=', 'quizzes.course_id')
-            ->orderBy('courses.title')
-            ->orderBy('quizzes.id')
+            ->when(trim((string) $request->query('q')) !== '', function ($query) use ($request) {
+                $term = '%'.trim((string) $request->query('q')).'%';
+                $query->where(fn ($q) => $q->where('quizzes.title', 'like', $term)
+                    ->orWhere('courses.title', 'like', $term));
+            })
+            // Newest first, so what was added yesterday is at the top.
+            ->orderByDesc('quizzes.created_at')
+            ->orderByDesc('quizzes.id')
             ->select('quizzes.*')
-            ->with('course')->withCount('questions')->paginate(15);
+            ->with('course')->withCount('questions')->paginate(15)->withQueryString();
 
         return view('instructor.quizzes.index', compact('quizzes'));
     }

@@ -15,16 +15,26 @@
  @if(session('success'))
  <div class="mb-4 p-4 od-toast-success">{{ session('success') }}</div>
  @endif
+ <form method="GET" action="{{ route('instructor.quizzes.index') }}" class="mb-4 flex gap-2" role="search">
+ <label for="quiz-search" class="sr-only">Search quizzes</label>
+ <input id="quiz-search" type="search" name="q" value="{{ request('q') }}" placeholder="Search by quiz or course name" class="od-input flex-1 min-h-[44px]" style="min-width:0">
+ <button type="submit" class="od-btn od-btn-primary min-h-[44px] px-4">Search</button>
+ @if(request('q'))
+ <a href="{{ route('instructor.quizzes.index') }}" class="od-btn min-h-[44px] px-4 inline-flex items-center">Clear</a>
+ @endif
+ </form>
+ <p class="mb-3 text-sm" style="color: var(--od-fg-muted, #4b5563);">Newest first.</p>
 
  <div class="od-card" style="padding: 0; overflow: hidden;">
  <div class="overflow-x-auto">
- <table class="od-table min-w-[640px]">
+ <table class="od-table min-w-[720px]">
  <thead >
  <tr>
  <th class="px-4 py-3 text-left font-medium text-gray-700 dark:text-gray-300" scope="col">Title</th>
  <th class="px-4 py-3 text-left font-medium text-gray-700 dark:text-gray-300" scope="col">Course</th>
  <th class="px-4 py-3 text-left font-medium text-gray-700 dark:text-gray-300" scope="col">Questions</th>
  <th class="px-4 py-3 text-left font-medium text-gray-700 dark:text-gray-300" scope="col">Passing Score</th>
+ <th class="px-4 py-3 text-left font-medium text-gray-700 dark:text-gray-300" scope="col">Added</th>
  <th class="px-4 py-3 text-right font-medium text-gray-700 dark:text-gray-300" scope="col">Actions</th>
  </tr>
  </thead>
@@ -32,11 +42,17 @@
  @forelse($quizzes as $quiz)
  <tr >
  <td class="px-4 py-3">
- <div class="font-medium" style="color: var(--od-fg);">{{ $quiz->title }}</div>
+ <div>
+ <span class="block font-medium" style="color: var(--od-fg);">{{ $quiz->title }}</span>
+ @if($quiz->exam_mode && $quiz->available_from)
+ <span class="block text-sm" style="color: var(--od-fg-muted, #4b5563);">Exam, opens {{ \Illuminate\Support\Carbon::parse($quiz->available_from)->format('j M, H:i') }}</span>
+ @endif
+ </div>
  </td>
  <td class="px-4 py-3 text-gray-600 dark:text-gray-400">{{ $quiz->course->title ?? 'N/A' }}</td>
  <td class="px-4 py-3 text-gray-600 dark:text-gray-400">{{ $quiz->questions_count ?? 0 }}</td>
- <td class="px-4 py-3 text-gray-600 dark:text-gray-400">{{ $quiz->passing_score ?? 60 }}%</td>
+ <td class="px-4 py-3 text-gray-600 dark:text-gray-400">{{ (float) ($quiz->passing_score ?? 60) }}%</td>
+ <td class="px-4 py-3 text-gray-600 dark:text-gray-400 whitespace-nowrap">{{ $quiz->created_at ? $quiz->created_at->format('j M Y') : '' }}</td>
  <td class="px-4 py-3 text-right">
  <a href="{{ route('instructor.quizzes.show', $quiz) }}" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] text-primary-600 hover:text-primary-700 hover:bg-primary-50 dark:hover:bg-primary-900/20 rounded-lg mr-1" aria-label="View quiz">
  <i class="fas fa-eye" aria-hidden="true"></i>
@@ -51,7 +67,7 @@
  </tr>
  @empty
  <tr>
- <td colspan="5" class="px-4 py-8 text-center text-gray-500 dark:text-gray-400">No quizzes found.</td>
+ <td colspan="6" class="px-4 py-8 text-center text-gray-500 dark:text-gray-400">{{ request('q') ? 'No quizzes match "'.request('q').'".' : 'No quizzes yet.' }}</td>
  </tr>
  @endforelse
  </tbody>

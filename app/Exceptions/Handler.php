@@ -3,6 +3,8 @@
 namespace App\Exceptions;
 
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Throwable;
 
 class Handler extends ExceptionHandler
@@ -25,6 +27,26 @@ class Handler extends ExceptionHandler
     {
         $this->reportable(function (Throwable $e) {
             //
+        });
+
+        // "Page Expired" (419): the form was opened in an earlier session, usually
+        // a phone tab left open for hours. Instead of a dead-end error page, send
+        // the person back to the page with what they typed (never passwords) and
+        // a plain note, so tapping the button again works. Exam answers survive
+        // too: the exam page restores them from the phone.
+        $this->renderable(function (HttpException $e, Request $request) {
+            if ($e->getStatusCode() !== 419 || $request->expectsJson()) {
+                return null;
+            }
+
+            $back = url()->previous();
+            if ($back === $request->fullUrl() || $back === '') {
+                $back = url('/');
+            }
+
+            return redirect()->to($back)
+                ->withInput($request->except(array_merge($this->dontFlash, ['_token'])))
+                ->with('warning', 'This page had been open for a long time, so it was refreshed. Please try again.');
         });
     }
 }
