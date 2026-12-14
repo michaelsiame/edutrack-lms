@@ -91,7 +91,7 @@
                 @endunless
 
                 @foreach($questions as $index => $question)
-                    <div class="od-card question-card scroll-mt-20" id="q-{{ $index + 1 }}" data-index="{{ $index }}">
+                    <div class="od-card question-card relative scroll-mt-20" id="q-{{ $index + 1 }}" data-index="{{ $index }}">
                         <div class="flex items-start gap-3 mb-4">
                             <span class="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center font-semibold text-sm od-num" style="background: var(--od-navy-soft); color: var(--od-navy);">{{ $index + 1 }}</span>
                             <div class="min-w-0">
@@ -174,6 +174,17 @@
     </div>
 </div>
 
+<div id="blank-dialog" class="fixed inset-0 z-50 hidden items-center justify-center p-4" style="background: rgba(15, 23, 42, .6);" role="alertdialog" aria-modal="true" aria-labelledby="blank-dialog-title" aria-describedby="blank-dialog-text">
+    <div class="od-card max-w-md w-full">
+        <h2 id="blank-dialog-title" class="text-lg font-semibold mb-2" style="color: var(--od-fg);">Some questions have no answer</h2>
+        <p id="blank-dialog-text" class="text-sm mb-4" style="color: var(--od-fg);"></p>
+        <div class="flex flex-wrap gap-2">
+            <button type="button" id="blank-dialog-back" class="od-btn od-btn-primary" style="min-height: 44px;">Go to the first one</button>
+            <button type="button" id="blank-dialog-submit" class="od-btn" style="min-height: 44px;">Submit anyway</button>
+        </div>
+    </div>
+</div>
+
 @if($quiz->exam_mode)
 <div id="exam-dialog" class="fixed inset-0 z-50 hidden items-center justify-center p-4" style="background: rgba(15, 23, 42, .6);" role="alertdialog" aria-modal="true" aria-labelledby="exam-dialog-title">
     <div class="od-card max-w-md w-full">
@@ -219,11 +230,22 @@ document.addEventListener('DOMContentLoaded', function() {
     const progressBar = document.getElementById('quiz-progress');
     const totalQuestions = {{ $questions->count() }};
 
+    function cardHasAnswer(card) {
+        const inputs = card.querySelectorAll('input[type="radio"]:checked, input[type="text"], textarea');
+        return Array.from(inputs).some(i => i.checked || (i.value && i.value.trim()));
+    }
+
+    /** Numbers of the questions still without an answer, as shown on the page (1, 2, 3...). */
+    function blankQuestions() {
+        return Array.from(document.querySelectorAll('.question-card'))
+            .filter(card => !cardHasAnswer(card))
+            .map(card => parseInt(card.dataset.index, 10) + 1);
+    }
+
     function updateProgress() {
         let answered = 0;
         document.querySelectorAll('.question-card').forEach((card) => {
-            const inputs = card.querySelectorAll('input[type="radio"]:checked, input[type="text"], textarea');
-            const hasAnswer = Array.from(inputs).some(i => i.checked || (i.value && i.value.trim()));
+            const hasAnswer = cardHasAnswer(card);
             if (hasAnswer) answered++;
             const nav = document.querySelector('.js-qnav[data-index="' + card.dataset.index + '"]');
             if (nav) {
@@ -283,11 +305,47 @@ document.addEventListener('DOMContentLoaded', function() {
     restoreDraft();
     setInterval(saveDraft, 30000);
 
-    form.addEventListener('submit', function() {
+    function finishSubmit() {
         submitting = true;
         saveDraft();
         localStorage.removeItem(storageKey);
         localStorage.removeItem(storageKey + '_time');
+    }
+
+    // Pressing Submit with questions left empty asks first: there is only one
+    // try. When time runs out or the exam is locked, the page calls
+    // form.submit(), which does not come through here, so it is never held up.
+    const blankDialog = document.getElementById('blank-dialog');
+    function closeBlankDialog() { blankDialog.classList.add('hidden'); blankDialog.classList.remove('flex'); }
+    form.addEventListener('submit', function (e) {
+        const blanks = blankQuestions();
+        if (blanks.length && form.dataset.blanksOk !== '1') {
+            e.preventDefault();
+            const list = blanks.length > 12 ? blanks.slice(0, 12).join(', ') + ' and ' + (blanks.length - 12) + ' more' : blanks.join(', ');
+            document.getElementById('blank-dialog-text').textContent =
+                (blanks.length === 1 ? 'Question ' + list + ' has' : blanks.length + ' questions have') + ' no answer'
+                + (blanks.length === 1 ? '' : ': ' + list) + '. You can only submit once, so check before you do.';
+            blankDialog.classList.remove('hidden'); blankDialog.classList.add('flex');
+            document.getElementById('blank-dialog-back').focus();
+            return;
+        }
+        finishSubmit();
+    });
+    document.getElementById('blank-dialog-back').addEventListener('click', function () {
+        closeBlankDialog();
+        const first = blankQuestions()[0];
+        const card = first ? document.getElementById('q-' + first) : null;
+        if (card) {
+            card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            const input = card.querySelector('input, textarea');
+            if (input) setTimeout(() => input.focus({ preventScroll: true }), 400);
+        }
+    });
+    document.getElementById('blank-dialog-submit').addEventListener('click', function () {
+        closeBlankDialog();
+        form.dataset.blanksOk = '1';
+        finishSubmit();
+        form.submit();
     });
 
     @if($quiz->exam_mode)
