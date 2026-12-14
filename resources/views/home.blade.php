@@ -172,9 +172,9 @@
       <h2 id="hx-band-title" class="hx-band-title">What you use as a student</h2>
       <p class="hx-band-lead">Every student gets an account on our student portal. You use it in the computer lab and on your own phone.</p>
       <ol class="hx-steps" data-portal-steps>
-        <li><button type="button" class="hx-step" data-tab="0" aria-pressed="true"><b>Lessons</b><span>Watch each lesson, go back to it when you need to, and see how far you are in the course.</span></button></li>
+        <li><button type="button" class="hx-step" data-tab="0" aria-pressed="true"><b>Lessons</b><span>Read the notes for each lesson, go back to them when you need to, and see how far you are in the course.</span></button></li>
         <li><button type="button" class="hx-step" data-tab="1" aria-pressed="false"><b>Exams</b><span>Write timed exams on the portal. Your marks come out after the exam closes.</span></button></li>
-        <li><button type="button" class="hx-step" data-tab="2" aria-pressed="false"><b>Certificates</b><span>Download your certificate when you finish. An employer can check on our website that it is real.</span></button></li>
+        <li><button type="button" class="hx-step" data-tab="2" aria-pressed="false"><b>Certificates</b><span>Download your certificate when you finish. An employer can scan the code on it to check that it is real.</span></button></li>
       </ol>
     </div>
     <div class="hx-band-device">

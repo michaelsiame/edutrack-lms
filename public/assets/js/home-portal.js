@@ -1,21 +1,18 @@
 // Homepage laptop: switches the portal screen (lessons, exam, certificate).
 // Buttons beside the laptop (desktop) and under it (phones) pick a screen. While the laptop is on
 // screen it moves on by itself every few seconds, and stops for good once someone picks a screen.
-// With reduced motion it never moves by itself. The exam timer counts down only while it shows.
+// With reduced motion it never moves by itself. The screens are real portal screenshots.
 (function () {
   var portal = document.querySelector('[data-portal]');
   if (!portal) return;
 
   var views = portal.querySelectorAll('[data-view]');
   var buttons = document.querySelectorAll('[data-portal] [data-tab], [data-portal-steps] [data-tab]');
-  var timerEl = portal.querySelector('[data-timer]');
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var current = 0;
   var auto = !reduce;
   var visible = false;
   var cycle = null;
-  var tick = null;
-  var secondsLeft = 41 * 60 + 20;
 
   function show(index) {
     if (index === current) return;
@@ -30,17 +27,6 @@
     buttons.forEach(function (b) {
       b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-tab')) === index));
     });
-    runTimer();
-  }
-
-  function runTimer() {
-    clearInterval(tick);
-    if (current !== 1 || !visible || !timerEl) return;
-    tick = setInterval(function () {
-      secondsLeft = secondsLeft > 0 ? secondsLeft - 1 : 41 * 60 + 20;
-      var m = Math.floor(secondsLeft / 60), s = secondsLeft % 60;
-      timerEl.textContent = m + ':' + (s < 10 ? '0' : '') + s;
-    }, 1000);
   }
 
   function runCycle() {
@@ -63,16 +49,15 @@
       if (entries[0].isIntersecting) { portal.classList.add('is-seen'); obs.disconnect(); }
     }, { rootMargin: '0px 0px 20% 0px' }).observe(portal);
 
-    // Only move and count while it can be seen.
+    // Only move while it can be seen.
     new IntersectionObserver(function (entries) {
       visible = entries[0].isIntersecting;
       runCycle();
-      runTimer();
     }, { threshold: 0.35 }).observe(portal);
   }
 
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { clearInterval(cycle); clearInterval(tick); }
-    else { runCycle(); runTimer(); }
+    if (document.hidden) clearInterval(cycle);
+    else runCycle();
   });
 })();

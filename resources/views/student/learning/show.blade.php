@@ -52,6 +52,9 @@
     }
     .od-lesson-content p { margin-bottom: 1em; line-height: 1.7; }
     .od-lesson-content ul, .od-lesson-content ol { margin-bottom: 1em; padding-left: 1.5em; }
+    .od-lesson-content ul { list-style: disc; }
+    .od-lesson-content ol { list-style: decimal; }
+    .od-lesson-content li { margin-bottom: .25em; }
     .od-lesson-content img { max-width: 100%; height: auto; border-radius: 10px; margin: 1em 0; }
     .od-lesson-content blockquote {
         border-left: 3px solid var(--od-accent);
@@ -78,6 +81,7 @@
         max-width: 100%;
         overflow-x: auto;
         border-collapse: collapse;
+        margin-bottom: 1em;
     }
     .od-lesson-content table td, .od-lesson-content table th {
         border: 1px solid var(--od-border);
