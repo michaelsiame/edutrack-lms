@@ -58,6 +58,16 @@
  </div>
 </section>
 
+<!-- How classes run online -->
+<section class="py-16" style="background: var(--od-bg);">
+ <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+ <h2 class="od-h2 mb-4">Our student portal</h2>
+ <p class="text-lg leading-relaxed" style="color: var(--od-muted);">
+ Every student gets an account on our student portal. It is where you watch lessons, write exams and download your certificate, in the computer lab or on your own phone. The portal and this website were built for us by <a href="https://spindlesoftware.com" style="color: var(--od-navy); font-weight: 600; text-decoration: underline; text-underline-offset: 3px;">Spindle Software, a software company in Zambia</a>.
+ </p>
+ </div>
+</section>
+
 <!-- Meet Our Team -->
 @php
 $teamMembers = \App\Models\TeamMember::orderBy('display_order')->get();

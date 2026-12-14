@@ -24,7 +24,7 @@
     <link rel="apple-touch-icon" href="{{ asset('assets/images/logo.png') }}">
 
     <!-- Tailwind CSS -->
-    <link rel="stylesheet" href="{{ asset('assets/css/tailwind.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/tailwind.css') }}?v={{ @filemtime(public_path('assets/css/tailwind.css')) }}">
 
     <!-- Font Awesome (local for reliability) -->
     <link rel="stylesheet" href="{{ asset('assets/fontawesome/css/all.min.css') }}">

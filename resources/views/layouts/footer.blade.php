@@ -131,6 +131,7 @@
             <div class="flex flex-col md:flex-row justify-between items-center gap-4">
                 <div class="od-footer-bottom-text text-center md:text-left">
                     <p>&copy; {{ date('Y') }} Edutrack Computer Training College. All rights reserved.</p>
+                    <p class="mt-1">Website and student portal by <a href="https://spindlesoftware.com" class="od-footer-bottom-link" style="text-decoration: underline; text-underline-offset: 3px;">Spindle Software</a></p>
                 </div>
                 <div class="flex flex-wrap items-center justify-center md:justify-end gap-x-4 gap-y-2">
                     <a href="#" class="od-footer-bottom-link">Privacy Policy</a>

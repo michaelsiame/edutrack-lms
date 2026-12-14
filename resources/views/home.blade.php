@@ -4,6 +4,43 @@
 @section('meta_description', 'Edutrack Computer Training College - TEVETA-registered computer training in Kalomo, Zambia. Learn web development, digital marketing, graphic design, and more. Enroll today.')
 
 @push('styles')
+@php
+  $orgLd = [
+    '@context' => 'https://schema.org',
+    '@graph' => [
+      [
+        '@type' => 'EducationalOrganization',
+        '@id' => url('/') . '#college',
+        'name' => config('edutrack.name'),
+        'url' => url('/'),
+        'logo' => asset('assets/images/logo.png'),
+        'image' => asset('assets/images/hero/campus-students.jpg'),
+        'telephone' => config('edutrack.phone'),
+        'email' => config('edutrack.email'),
+        'address' => [
+          '@type' => 'PostalAddress',
+          'addressLocality' => 'Kalomo',
+          'addressRegion' => 'Southern Province',
+          'addressCountry' => 'ZM',
+        ],
+      ],
+      [
+        '@type' => 'WebSite',
+        '@id' => url('/') . '#website',
+        'url' => url('/'),
+        'name' => config('edutrack.name'),
+        'publisher' => ['@id' => url('/') . '#college'],
+        'creator' => [
+          '@type' => 'Organization',
+          'name' => 'Spindle Software',
+          'url' => 'https://spindlesoftware.com',
+        ],
+      ],
+    ],
+  ];
+@endphp
+<script type="application/ld+json">{!! json_encode($orgLd, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
+<link rel="stylesheet" href="{{ asset('assets/css/home-hero.css') }}?v={{ filemtime(public_path('assets/css/home-hero.css')) }}">
 <style>
 .od-hero { position: relative; color: var(--od-surface); overflow: hidden; }
 .od-intake-banner { background: var(--od-accent); color: var(--od-fg); }
@@ -34,31 +71,10 @@
           Edutrack Computer Training College
         </h1>
         <p class="text-2xl xl:text-3xl font-medium mt-2 mb-4" style="color: #FFFFFF;">Transform Your Future</p>
-        <p class="text-lg xl:text-xl mt-6 mb-10 max-w-md leading-relaxed" style="color: color-mix(in oklch, var(--od-surface), transparent 22%);">
+        <p class="text-lg xl:text-xl mt-4 mb-6 max-w-md leading-relaxed" style="color: color-mix(in oklch, var(--od-surface), transparent 22%);">
           Hands-on computer training in Kalomo. Learn web design, digital marketing, graphic design, and office packages in practical classes led by instructors with real industry experience.
         </p>
-        <div class="flex flex-col sm:flex-row gap-4 justify-start items-center max-w-2xl pb-6">
-          @auth
-          <a href="{{ route('dashboard') }}" class="od-btn od-btn-lg" style="background: var(--od-surface); color: var(--od-fg);">
-            <i class="fas fa-tachometer-alt mr-2"></i>
-            Go to Dashboard
-          </a>
-          @else
-          <a href="{{ route('register') }}" class="od-btn od-btn-primary od-btn-lg">
-            <i class="fas fa-user-plus mr-2"></i>
-            Start Learning Free
-          </a>
-          @endauth
-          <a href="{{ route('courses.index') }}" class="od-btn od-btn-lg od-btn-secondary" style="color: var(--od-surface); border-color: color-mix(in oklch, var(--od-surface), transparent 50%);">
-            <i class="fas fa-book mr-2"></i>
-            Browse Courses
-          </a>
-        </div>
-        <p class="text-sm" style="color: color-mix(in oklch, var(--od-surface), transparent 35%);">
-          <i class="fas fa-check-circle mr-1"></i> No prior experience needed &nbsp;|&nbsp;
-          <i class="fas fa-check-circle mr-1"></i> Flexible payment plans &nbsp;|&nbsp;
-          <i class="fas fa-check-circle mr-1"></i> Certificate on completion
-        </p>
+        @include('home.intake-card', ['id' => 'd'])
       </div>
     </div>
 
@@ -104,28 +120,7 @@
       <p class="text-base md:text-lg mt-2 mb-6 max-w-md mx-auto leading-relaxed" style="color: color-mix(in oklch, var(--od-surface), transparent 22%);">
         Hands-on computer training in Kalomo. Learn web design, digital marketing, graphic design, and office packages in practical classes led by instructors with real industry experience.
       </p>
-      <div class="flex flex-col sm:flex-row gap-4 justify-center items-center max-w-2xl mx-auto pb-4">
-        @auth
-        <a href="{{ route('dashboard') }}" class="od-btn od-btn-lg" style="background: var(--od-surface); color: var(--od-fg);">
-          <i class="fas fa-tachometer-alt mr-2"></i>
-          Go to Dashboard
-        </a>
-        @else
-        <a href="{{ route('register') }}" class="od-btn od-btn-primary od-btn-lg">
-          <i class="fas fa-user-plus mr-2"></i>
-          Start Learning Free
-        </a>
-        @endauth
-        <a href="{{ route('courses.index') }}" class="od-btn od-btn-lg od-btn-secondary" style="color: var(--od-surface); border-color: color-mix(in oklch, var(--od-surface), transparent 50%);">
-          <i class="fas fa-book mr-2"></i>
-          Browse Courses
-        </a>
-      </div>
-      <p class="text-sm hidden sm:block" style="color: color-mix(in oklch, var(--od-surface), transparent 35%);">
-        <i class="fas fa-check-circle mr-1"></i> No prior experience needed &nbsp;|&nbsp;
-        <i class="fas fa-check-circle mr-1"></i> Flexible payment plans &nbsp;|&nbsp;
-        <i class="fas fa-check-circle mr-1"></i> Certificate on completion
-      </p>
+      @include('home.intake-card', ['id' => 'm'])
     </div>
   </div>
 
@@ -166,6 +161,24 @@
         <h3 class="text-base md:text-lg font-bold" style="color: var(--od-surface);">Pay in Instalments</h3>
         <p class="text-xs mt-1" style="color: color-mix(in oklch, var(--od-surface), transparent 30%);">Mobile Money Accepted</p>
       </div>
+    </div>
+  </div>
+</section>
+
+<!-- The student portal on a laptop -->
+<section class="hx-band" aria-labelledby="hx-band-title">
+  <div class="hx-band-inner">
+    <div class="hx-band-text">
+      <h2 id="hx-band-title" class="hx-band-title">What you use as a student</h2>
+      <p class="hx-band-lead">Every student gets an account on our student portal. You use it in the computer lab and on your own phone.</p>
+      <ol class="hx-steps" data-portal-steps>
+        <li><button type="button" class="hx-step" data-tab="0" aria-pressed="true"><b>Lessons</b><span>Watch each lesson, go back to it when you need to, and see how far you are in the course.</span></button></li>
+        <li><button type="button" class="hx-step" data-tab="1" aria-pressed="false"><b>Exams</b><span>Write timed exams on the portal. Your marks come out after the exam closes.</span></button></li>
+        <li><button type="button" class="hx-step" data-tab="2" aria-pressed="false"><b>Certificates</b><span>Download your certificate when you finish. An employer can check on our website that it is real.</span></button></li>
+      </ol>
+    </div>
+    <div class="hx-band-device">
+      @include('home.portal-laptop')
     </div>
   </div>
 </section>
@@ -706,3 +719,7 @@ setInterval(updateCountdown, 60000);
 @endpush
 
 @endsection
+
+@push('scripts')
+<script src="{{ asset('assets/js/home-portal.js') }}?v={{ filemtime(public_path('assets/js/home-portal.js')) }}" defer></script>
+@endpush

@@ -11,6 +11,7 @@ use App\Models\CourseReview;
 use App\Models\Testimonial;
 use App\Models\Event;
 use App\Models\HeroSlide;
+use App\Models\SystemSetting;
 use App\Models\Contact;
 use App\Models\Role;
 use Illuminate\Support\Facades\DB;
@@ -68,8 +69,10 @@ class HomeController extends Controller
         $featuredTestimonials = Testimonial::approved()->featured()->latest()->limit(6)->get();
         $upcomingEvents = Event::upcoming()->featured()->limit(3)->get();
         $heroSlides = HeroSlide::active()->limit(3)->get();
+        $intakeCard = $this->intakeCard();
 
         return view('home', compact(
+            'intakeCard',
             'stats',
             'featuredByCategory',
             'topFeatured',
@@ -77,6 +80,36 @@ class HomeController extends Controller
             'upcomingEvents',
             'heroSlides'
         ));
+    }
+
+    /**
+     * The facts on the hero's intake card. Every figure comes from the database or the site
+     * settings, so the card is never out of date: the next intake date only shows when an admin
+     * has set one in the future, otherwise the card says enrolment is open.
+     */
+    private function intakeCard(): array
+    {
+        $date = null;
+        $raw = SystemSetting::get('next_intake_date');
+        if ($raw) {
+            try {
+                $parsed = \Carbon\Carbon::parse($raw);
+                $date = $parsed->isFuture() || $parsed->isToday() ? $parsed : null;
+            } catch (\Throwable $e) {
+                $date = null;
+            }
+        }
+
+        $fees = Course::published()->get(['price', 'discount_price'])
+            ->map(fn ($c) => (float) ($c->discount_price > 0 ? $c->discount_price : $c->price))
+            ->filter(fn ($fee) => $fee > 0);
+
+        return [
+            'date' => $date,
+            'label' => trim((string) SystemSetting::get('next_intake_label')),
+            'from_fee' => $fees->isEmpty() ? null : $fees->min(),
+            'registration_fee' => (float) setting('registration_fee', 150),
+        ];
     }
 
     public function about()
