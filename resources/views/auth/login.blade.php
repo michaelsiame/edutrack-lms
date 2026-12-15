@@ -33,14 +33,14 @@
 
  {{-- Email --}}
  <div>
- <label for="email" class="od-form-label">Email address</label>
+ <label for="email" class="od-form-label">Email or phone number</label>
  <div class="relative">
  <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
  <i class="fas fa-envelope text-sm" style="color: var(--od-muted);"></i>
  </div>
- <input id="email" name="email" type="email" autocomplete="email" required
+ <input id="email" name="email" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required
  class="od-input od-input-icon"
- placeholder="you@example.com"
+ placeholder="name@gmail.com or 0977 123 456"
  value="{{ old('email') }}">
  </div>
  @error('email')

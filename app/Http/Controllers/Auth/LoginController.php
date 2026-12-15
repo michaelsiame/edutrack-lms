@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class LoginController extends Controller
@@ -16,39 +18,33 @@ class LoginController extends Controller
 
     public function login(Request $request)
     {
+        // "email" is the field's name for old bookmarks and tests; it takes an email, a phone number or a username.
         $request->validate([
-            'email' => 'required|email',
+            'email' => 'required|string|max:100',
             'password' => 'required',
         ]);
 
-        $credentials = [
-            'email' => $request->email,
-            'password' => $request->password,
-        ];
+        // Every account the name could mean (several people share a family phone; a merged duplicate still
+        // answers to its old email and password), and the first whose password matches.
+        $user = null;
+        foreach (User::candidatesForLogin($request->email) as $candidate) {
+            if (Hash::check($request->password, $candidate->password_hash)) {
+                $user = $candidate->accountToSignIn();
+                break;
+            }
+        }
 
-        if (Auth::attempt($credentials, $request->boolean('remember'))) {
-            $request->session()->regenerate();
-
-            $user = Auth::user();
-
+        if ($user) {
             if ($user->status !== 'active') {
-                Auth::logout();
-                $request->session()->invalidate();
-                $request->session()->regenerateToken();
-
                 throw ValidationException::withMessages([
                     'email' => ['Your account has been suspended. Please contact support.'],
                 ]);
             }
 
-            // Check if email is verified
-            if (!$user->email_verified && !$user->google_id) {
-                Auth::logout();
-
-                return redirect()->route('verification.notice')
-                    ->with('email', $user->email)
-                    ->with('warning', 'Please verify your email address before logging in.');
-            }
+            // No "verify your email first" here any more (16 Dec 2026): the link often went to Spam, the student
+            // could not get in, and signed up again with another address.
+            Auth::login($user, $request->boolean('remember'));
+            $request->session()->regenerate();
 
             return redirect()->intended(route('dashboard'));
         }
@@ -57,7 +53,7 @@ class LoginController extends Controller
         // sent those students round in circles. The hint goes on every failure (it does not reveal which emails
         // have accounts).
         throw ValidationException::withMessages([
-            'email' => ['That email and password do not match. If you joined with Google, press Sign in with Google below, or use "Forgot password?" to set a password.'],
+            'email' => ['That email or phone number and password do not match. If you joined with Google, press Sign in with Google below, or use "Forgot password?" to set a password.'],
         ]);
     }
 

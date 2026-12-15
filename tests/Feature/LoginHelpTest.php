@@ -55,7 +55,7 @@ class LoginHelpTest extends TestCase
         $this->withoutMiddleware(\App\Http\Middleware\VerifyCsrfToken::class);
 
         $this->from('/login')->post('/login', ['email' => 'nobody-'.uniqid().'@example.com', 'password' => 'wrong'])
-            ->assertSessionHasErrors(['email' => 'That email and password do not match. If you joined with Google, press Sign in with Google below, or use "Forgot password?" to set a password.']);
+            ->assertSessionHasErrors(['email' => 'That email or phone number and password do not match. If you joined with Google, press Sign in with Google below, or use "Forgot password?" to set a password.']);
     }
 
     public function test_the_login_page_warns_when_opened_inside_whatsapp(): void

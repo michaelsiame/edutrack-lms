@@ -26,20 +26,10 @@
  @csrf
  <input type="hidden" name="token" value="{{ $token }}">
 
- <div>
- <label for="email" class="od-form-label">Email</label>
- <div class="relative">
- <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
- <i class="fas fa-envelope text-sm" style="color: var(--od-muted);"></i>
- </div>
- <input id="email" name="email" type="email" required
- class="od-input od-input-icon"
- value="{{ old('email') }}">
- </div>
- @error('email')
- <p class="mt-1.5 text-sm" style="color: var(--od-danger);">{{ $message }}</p>
- @enderror
- </div>
+ {{-- No "type your email again": the link from the email already proves who this is. --}}
+ @if(session('error'))
+ <div role="alert" class="rounded-lg p-3 text-sm" style="background: #fdecec; border: 1px solid #f3b4b4; color: #8a1c1c;">{{ session('error') }} <a href="{{ route('password.request') }}" class="underline font-medium">Ask for a new link</a></div>
+ @endif
 
  <div>
  <label for="password" class="od-form-label">New Password</label>

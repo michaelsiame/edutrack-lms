@@ -31,7 +31,62 @@ class User extends Authenticatable
         // Set by registration and "resend"; without these the verification link never matches.
         'email_verification_token',
         'email_verification_expires',
+        'merged_into_id',
     ];
+
+    protected static function booted(): void
+    {
+        // phone_key is never typed: it follows the phone, so every way of writing a number finds the person.
+        static::saving(function (User $user) {
+            if ($user->isDirty('phone') || $user->phone_key === null) {
+                $user->phone_key = \App\Support\Phone::key($user->phone);
+            }
+        });
+    }
+
+    /**
+     * Accounts a sign-in name could mean: an email, a phone number (any way it is written) or a username.
+     * Merged duplicates are included, so the email and password someone used before a merge still work;
+     * see accountToSignIn().
+     */
+    public static function candidatesForLogin(string $login)
+    {
+        $login = trim($login);
+        $query = static::withTrashed()->where(fn ($q) => $q->whereNull('deleted_at')->orWhereNotNull('merged_into_id'));
+
+        if (str_contains($login, '@')) {
+            return $query->where('email', $login)->get();
+        }
+
+        if (\App\Support\Phone::looksLikePhone($login)) {
+            $key = \App\Support\Phone::key($login);
+
+            return $key ? $query->where('phone_key', $key)->orderBy('id')->get() : collect();
+        }
+
+        return $query->where('username', $login)->get();
+    }
+
+    /** The live account this one stands for: itself, or the account it was merged into. */
+    public function accountToSignIn(): ?User
+    {
+        return $this->merged_into_id ? static::find($this->merged_into_id) : ($this->trashed() ? null : $this);
+    }
+
+    /** si***@gmail.com: enough for the owner to recognise, not enough to give the address away. */
+    public function maskedEmail(): string
+    {
+        [$local, $domain] = array_pad(explode('@', (string) $this->email, 2), 2, '');
+
+        return mb_substr($local, 0, 2).'***@'.$domain;
+    }
+
+    /** Placeholder addresses given to people with no email (desk sign-ups, the July graduates list): never mailed. */
+    public function hasRealEmail(): bool
+    {
+        return $this->email && !preg_match('/@[a-z0-9-]+\.edutrackzambia\.com$/i', $this->email)
+            && !str_ends_with(strtolower($this->email), '@student.edutrack.edu');
+    }
 
     /**
      * The attributes that should be hidden for serialization.

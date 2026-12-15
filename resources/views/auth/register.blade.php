@@ -25,6 +25,23 @@
  <form class="space-y-5" action="{{ route('register') }}" method="POST">
  @csrf
 
+ @if(session('signup_warnings'))
+ {{-- Asked once before an account is made, so a typo or a second account is caught here, not after. --}}
+ <div role="alert" class="rounded-lg p-4 text-sm" style="background: #fff8e6; border: 1px solid #e8c873; color: #5c4400;">
+ <p class="font-semibold mb-2"><i class="fas fa-exclamation-triangle mr-1"></i> Please check before we make your account</p>
+ <ul class="list-disc pl-5 space-y-1">
+ @foreach(session('signup_warnings') as $warning)
+ <li>{{ $warning }}</li>
+ @endforeach
+ </ul>
+ <label class="flex items-start gap-2 mt-3 font-medium cursor-pointer" style="min-height: 44px;">
+ <input type="checkbox" name="confirmed_details" value="1" required class="mt-1 h-5 w-5" style="accent-color: var(--od-navy);">
+ <span>I have checked. My details are right and I do not have an account yet.</span>
+ </label>
+ <p class="mt-2">Type your password again below, then press Create Account.</p>
+ </div>
+ @endif
+
  {{-- Name Row --}}
  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
  <div>
@@ -60,23 +77,6 @@
  </div>
  </div>
 
- {{-- Username --}}
- <div>
- <label for="username" class="od-form-label">Username</label>
- <div class="relative">
- <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
- <i class="fas fa-at text-sm" style="color: var(--od-muted);"></i>
- </div>
- <input id="username" name="username" type="text" required
- class="od-input od-input-icon"
- placeholder="johndoe"
- value="{{ old('username') }}">
- </div>
- @error('username')
- <p class="mt-1.5 text-sm" style="color: var(--od-danger);">{{ $message }}</p>
- @enderror
- </div>
-
  {{-- Email --}}
  <div>
  <label for="email" class="od-form-label">Email address</label>
@@ -86,9 +86,10 @@
  </div>
  <input id="email" name="email" type="email" autocomplete="email" required
  class="od-input od-input-icon"
- placeholder="you@example.com"
+ placeholder="name@gmail.com"
  value="{{ old('email') }}">
  </div>
+ <p class="mt-1 text-xs od-meta">Use an email you can open. Your receipts and password help are sent there.</p>
  @error('email')
  <p class="mt-1.5 text-sm" style="color: var(--od-danger);">{{ $message }}</p>
  @enderror
@@ -96,16 +97,17 @@
 
  {{-- Phone --}}
  <div>
- <label for="phone" class="od-form-label">Phone <span class="od-meta">(optional)</span></label>
+ <label for="phone" class="od-form-label">Phone number</label>
  <div class="relative">
  <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
  <i class="fas fa-phone text-sm" style="color: var(--od-muted);"></i>
  </div>
- <input id="phone" name="phone" type="tel"
+ <input id="phone" name="phone" type="tel" required autocomplete="tel" inputmode="tel"
  class="od-input od-input-icon"
- placeholder="+260 77X XXX XXX"
+ placeholder="0977 123 456"
  value="{{ old('phone') }}">
  </div>
+ <p class="mt-1 text-xs od-meta">You can sign in with this number if you forget your email.</p>
  @error('phone')
  <p class="mt-1.5 text-sm" style="color: var(--od-danger);">{{ $message }}</p>
  @enderror

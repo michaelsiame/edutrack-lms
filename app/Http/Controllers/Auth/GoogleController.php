@@ -48,9 +48,13 @@ class GoogleController extends Controller
                 'Google sign-in did not work this time. Please try again, or sign in with your email and password.');
         }
 
-        $user = User::where('google_id', $googleUser->id)
-            ->orWhere('email', $googleUser->email)
-            ->first();
+        // A merged duplicate still answers for its Google account and email, so Google sign-in lands on the
+        // account that was kept instead of making a new one.
+        $user = User::withTrashed()
+            ->where(fn ($q) => $q->whereNull('deleted_at')->orWhereNotNull('merged_into_id'))
+            ->where(fn ($q) => $q->where('google_id', $googleUser->id)->orWhere('email', $googleUser->email))
+            ->orderByRaw('deleted_at IS NOT NULL')
+            ->first()?->accountToSignIn();
 
         if ($user) {
             // Update google_id if not set

@@ -57,12 +57,14 @@
  @if($user->isAdmin())
 				<x-dashboard-nav-item route="admin.dashboard" icon="fa-gauge-high" label="Dashboard" />
 				<p class="px-3 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">People</p>
+				<x-dashboard-nav-item route="admin.desk.create" icon="fa-id-card" label="Register at the desk" />
 				@if(Route::has('admin.users.index'))
 				<x-dashboard-nav-item route="admin.users.index" icon="fa-users" label="Users" />
 				@endif
 				@if(Route::has('admin.enrollments.index'))
 				<x-dashboard-nav-item route="admin.enrollments.index" icon="fa-user-graduate" label="Enrolments" />
 				@endif
+				<x-dashboard-nav-item route="admin.duplicates.index" icon="fa-clone" label="Duplicate accounts" />
 				<p class="px-3 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">Academics</p>
 				@if(Route::has('admin.courses.index'))
 				<x-dashboard-nav-item route="admin.courses.index" icon="fa-book" label="Courses" />

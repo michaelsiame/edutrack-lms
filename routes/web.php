@@ -153,6 +153,12 @@ Route::prefix('admin')->middleware(['auth', 'admin'])->name('admin.')->group(fun
     Route::patch('/courses/{course}/reject', [App\Http\Controllers\Admin\CourseController::class, 'reject'])->name('courses.reject');
     Route::resource('users', App\Http\Controllers\Admin\UserController::class);
     Route::resource('payments', App\Http\Controllers\Admin\PaymentController::class);
+    Route::get('/desk', [App\Http\Controllers\Admin\DeskController::class, 'create'])->name('desk.create');
+    Route::post('/desk', [App\Http\Controllers\Admin\DeskController::class, 'store'])->name('desk.store');
+    Route::get('/desk/done/{enrollment}', [App\Http\Controllers\Admin\DeskController::class, 'done'])->name('desk.done');
+    Route::get('/payments/{payment}/receipt', [App\Http\Controllers\Admin\DeskController::class, 'receipt'])->name('payments.receipt');
+    Route::get('/duplicates', [App\Http\Controllers\Admin\DuplicateAccountController::class, 'index'])->name('duplicates.index');
+    Route::post('/duplicates/merge', [App\Http\Controllers\Admin\DuplicateAccountController::class, 'merge'])->name('duplicates.merge');
     Route::get('/certificates', [App\Http\Controllers\Admin\CertificateController::class, 'index'])->name('certificates.index');
     Route::post('/certificates/issue-date', [App\Http\Controllers\Admin\CertificateController::class, 'setIssueDate'])->name('certificates.issue-date');
 

@@ -113,7 +113,8 @@ class PaymentVerificationService
             $userId = $user?->id ?? $freshPayment->student?->user_id;
             $paidFor = $isRegistration ? 'the registration fee' : ($freshPayment->course?->title ?? 'your course');
 
-            if ($user && $user->email) {
+            // Made-up addresses (desk students with no email) are never mailed.
+            if ($user && $user->hasRealEmail()) {
                 $emailService->sendTemplated($user->email, 'Payment', [
                     'first_name' => $user->first_name ?? $user->full_name,
                     'course_title' => $paidFor,
