@@ -104,7 +104,7 @@ class AssignmentController extends Controller
 
         $isLate = $assignment->due_date && now()->isAfter($assignment->due_date);
         if ($isLate && !$assignment->allow_late_submission) {
-            return back()->with('error', 'Late submissions are not accepted for this assignment.');
+            return $this->refuse($request, 'Late submissions are not accepted for this assignment.');
         }
 
         $allowedTypes = $assignment->allowed_file_types
@@ -118,18 +118,31 @@ class AssignmentController extends Controller
         ]);
 
         if (empty($validated['submission_text']) && !$request->hasFile('submission_file')) {
-            return back()->with('error', 'Please provide either text or a file submission.');
+            return $this->refuse($request, 'Type your answer or attach a file, then press Submit.');
+        }
+
+        $studentId = $user->student?->id;
+        if (!$studentId) {
+            abort(403, 'Student record not found.');
+        }
+
+        // A second press, or "send again" after a slow upload, must not become a second attempt
+        // (standards 18.1): the same answer within two minutes lands on the first one.
+        $last = AssignmentSubmission::where('assignment_id', $assignment->id)->where('student_id', $studentId)
+            ->latest('submitted_at')->first();
+        $file = $request->file('submission_file');
+        if ($last && $last->submitted_at && $last->submitted_at->gt(now()->subMinutes(2))
+            && (string) $last->submission_text === (string) ($validated['submission_text'] ?? '')
+            && ($file ? ($last->file_url && \Illuminate\Support\Facades\Storage::disk('local')->exists($last->file_url)
+                    && md5(\Illuminate\Support\Facades\Storage::disk('local')->get($last->file_url)) === md5_file($file->getRealPath()))
+                : !$last->file_url)) {
+            return $this->done($request, $course, $assignment, 'Your work was already received. Nothing was sent twice.');
         }
 
         $fileUrl = null;
         if ($request->hasFile('submission_file')) {
             $file = $request->file('submission_file');
             $fileUrl = $file->store('assignment-submissions/' . $assignment->id, 'local');
-        }
-
-        $studentId = $user->student?->id;
-        if (!$studentId) {
-            abort(403, 'Student record not found.');
         }
 
         DB::transaction(function () use ($assignment, $studentId, $validated, $fileUrl, $isLate) {
@@ -150,8 +163,28 @@ class AssignmentController extends Controller
             ]);
         });
 
-        return redirect()->route('student.assignments.show', [$course, $assignment])
-            ->with('success', 'Assignment submitted successfully.');
+        return $this->done($request, $course, $assignment, 'Your work was received. Your teacher will mark it.');
+    }
+
+    /** The upload-progress script (feedback.js, data-upload-progress) asks for JSON; a plain form gets a redirect. */
+    private function done(Request $request, Course $course, Assignment $assignment, string $message)
+    {
+        $url = route('student.assignments.show', [$course, $assignment]);
+        session()->flash('assignment_done', $message);
+        if ($request->expectsJson()) {
+            return response()->json(['redirect' => $url]);
+        }
+
+        return redirect($url);
+    }
+
+    private function refuse(Request $request, string $message)
+    {
+        if ($request->expectsJson()) {
+            return response()->json(['message' => $message], 422);
+        }
+
+        return back()->withInput()->with('assignment_error', $message);
     }
 
     /**

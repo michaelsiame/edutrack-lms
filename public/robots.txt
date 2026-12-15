@@ -1,0 +1,14 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /student
+Disallow: /instructor
+Disallow: /finance
+Disallow: /staff
+Disallow: /checkout
+Disallow: /payments
+Disallow: /webhook
+Disallow: /dev-login
+Disallow: /cdn-cgi/
+
+Sitemap: https://edutrackzambia.com/sitemap.xml

@@ -13,8 +13,8 @@
             <div class="text-sm text-blue-800 dark:text-blue-200">
                 <p class="font-semibold mb-1">Where these photos appear</p>
                 <ul class="list-disc list-inside space-y-0.5 text-blue-700 dark:text-blue-300">
-                    <li><strong>Homepage Gallery</strong> — Featured photos are highlighted in the homepage carousel</li>
-                    <li><strong>About Page</strong> — All active photos appear in the campus showcase section</li>
+                    <li><strong>Homepage Gallery</strong>: featured photos are highlighted in the homepage carousel</li>
+                    <li><strong>About Page</strong>: all active photos appear in the campus showcase section</li>
                     <li><strong>Inactive</strong> photos are hidden from public view but kept in the admin</li>
                 </ul>
             </div>

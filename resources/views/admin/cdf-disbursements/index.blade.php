@@ -48,7 +48,7 @@
                         <td class="px-4 py-3 font-medium" style="color: var(--od-fg);">{{ $disbursement->constituency }}</td>
                         <td class="px-4 py-3 text-gray-600 dark:text-gray-400">{{ $disbursement->received_date->format('M d, Y') }}</td>
                         <td class="px-4 py-3 text-right">{{ $disbursement->currency }} {{ number_format($disbursement->amount, 2) }}</td>
-                        <td class="px-4 py-3 text-gray-600 dark:text-gray-400">{{ $disbursement->reference ?? '—' }}</td>
+                        <td class="px-4 py-3 text-gray-600 dark:text-gray-400">{{ $disbursement->reference ?? 'None' }}</td>
                         <td class="px-4 py-3 text-gray-600 dark:text-gray-400">{{ $disbursement->recordedBy?->full_name ?? 'System' }}</td>
                         <td class="px-4 py-3 text-right">
                             <form action="{{ route('admin.cdf-disbursements.destroy', $disbursement) }}" method="POST" class="inline" data-confirm="Delete this disbursement">

@@ -83,7 +83,7 @@
                                 @if($intake->start_date)
                                     {{ $intake->start_date->format('M d, Y') }}
                                 @else
-                                    <span class="text-gray-400">—</span>
+                                    <span class="text-gray-400">Not set</span>
                                 @endif
                             </td>
                             <td>

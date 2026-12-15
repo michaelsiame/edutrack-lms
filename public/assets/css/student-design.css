@@ -52,7 +52,7 @@
   color: var(--od-muted);
 }
 .od-num {
-  font-family: var(--font-mono);
+  /* The body font with even-width figures: money in a typewriter face read as code (standards, prices). */
   font-variant-numeric: tabular-nums;
 }
 

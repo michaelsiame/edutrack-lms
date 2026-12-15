@@ -51,7 +51,7 @@
  <p class="od-eyebrow">INFRASTRUCTURE</p>
  <h2 class="od-h2 mt-2">Our Facilities</h2>
  <p class="od-lead mx-auto mt-3">
- State-of-the-art infrastructure to support effective learning
+ The rooms and equipment our students learn with in Kalomo
  </p>
  </div>
 

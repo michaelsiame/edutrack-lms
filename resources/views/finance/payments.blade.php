@@ -96,7 +96,7 @@
                                 <i class="fas fa-check mr-1.5"></i>Verify
                             </a>
                             @else
-                            <span class="text-xs text-gray-400 dark:text-gray-500">—</span>
+                            <span class="text-xs text-gray-400 dark:text-gray-500">Done</span>
                             @endif
                         </td>
                     </tr>

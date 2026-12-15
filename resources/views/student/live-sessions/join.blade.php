@@ -1,10 +1,10 @@
 @extends('layouts.dashboard')
 
-@section('title','Live Session — ' . ($session->meeting_room_id))
+@section('title','Live Session: ' . ($session->meeting_room_id))
 @section('page_title','Live Session')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}">
+<link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}?v={{ filemtime(public_path('assets/css/student-design.css')) }}">
 <style>
     #jitsi-container {
         width: 100%;

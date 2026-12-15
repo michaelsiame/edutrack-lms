@@ -3,7 +3,7 @@
 @section('title','Checkout - ' . $course->title)
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}">
+<link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}?v={{ filemtime(public_path('assets/css/student-design.css')) }}">
 <style>
     [x-cloak] { display: none !important; }
     .pm-option {
@@ -29,9 +29,17 @@
 </style>
 @endpush
 
+@section('info_on_page', '1')
+
 @section('content')
 <div class="min-h-screen py-8 sm:py-12" style="background: var(--od-bg);">
     <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        @if(session('info'))
+            {{-- On the page, not a toast: people need this while they find their phone. --}}
+            <div role="status" class="mb-6 rounded-lg p-4 text-sm text-left" style="background:#eef4fb;border:1px solid #b9d3ee;color:#1d4566;">
+                <i class="fas fa-info-circle mr-1"></i> {{ session('info') }}
+            </div>
+        @endif
         <div class="mb-6">
             <a href="{{ route('courses.show', $course) }}" class="inline-flex items-center text-sm font-medium transition-colors" style="color: var(--od-muted);" onmouseover="this.style.color='var(--od-fg)'" onmouseout="this.style.color='var(--od-muted)'">
                 <i class="fas fa-arrow-left mr-2"></i>Back to Course
@@ -95,7 +103,7 @@
                                     <span class="op-pill" :style="`background: ${operator?.soft}; color: ${operator?.color};`">
                                         <span class="op-dot"></span><span x-text="operator?.name"></span>
                                     </span>
-                                    <span>detected — you'll get an approval prompt on this number.</span>
+                                    <span>found. You will get a prompt on this number to approve the payment.</span>
                                 </div>
                             </div>
 
@@ -109,7 +117,7 @@
 
                             <!-- Payment Amount -->
                             <div class="mb-6">
-                                <label for="amount" class="block text-sm font-medium mb-2" style="color: var(--od-fg);">Amount to Pay (ZMW)</label>
+                                <label for="amount" class="block text-sm font-medium mb-2" style="color: var(--od-fg);">Amount to pay (K)</label>
                                 <div class="relative">
                                     <span class="absolute left-3.5 top-1/2 -translate-y-1/2 font-medium od-num" style="color: var(--od-muted);">K</span>
                                     <input type="number" name="amount" id="amount" step="0.01"
@@ -189,11 +197,11 @@
                         <div class="space-y-3 text-sm">
                             <div class="flex justify-between">
                                 <span style="color: var(--od-muted);">Course Fee</span>
-                                <span class="font-medium od-num">K{{ number_format($price, 2) }}</span>
+                                <span class="font-medium od-num">{{ kwacha($price) }}</span>
                             </div>
                             <div class="flex justify-between">
                                 <span style="color: var(--od-muted);">Total Paid</span>
-                                <span class="font-medium od-num" style="color: var(--od-green);">K{{ number_format($totalPaid, 2) }}</span>
+                                <span class="font-medium od-num" style="color: var(--od-green);">{{ kwacha($totalPaid) }}</span>
                             </div>
                             <div class="flex justify-between" x-show="discount > 0" x-transition>
                                 <span style="color: var(--od-green);">Promo Discount</span>

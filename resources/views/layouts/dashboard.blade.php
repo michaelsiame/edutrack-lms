@@ -363,17 +363,7 @@ document.addEventListener('DOMContentLoaded', () => {
  });
  });
 
- // Button loading states
- document.querySelectorAll('form').forEach(form => {
- form.addEventListener('submit', () => {
- const btn = form.querySelector('button[type="submit"]:not([data-no-loading])');
- if (btn && !btn.disabled) {
- btn.dataset.originalText = btn.innerHTML;
- btn.disabled = true;
- btn.innerHTML = '<i class="fas fa-circle-notch fa-spin mr-1.5"></i> ' + (btn.dataset.loadingText || 'Processing...');
- }
- });
- });
+ // Button loading states: assets/js/feedback.js (unlocks after a failure and on Back).
  });
  </script>
  @stack('scripts')

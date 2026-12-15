@@ -4,7 +4,7 @@
 @section('page_title', $enrollment->course->title)
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}">
+<link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}?v={{ filemtime(public_path('assets/css/student-design.css')) }}">
 @endpush
 
 @section('content')

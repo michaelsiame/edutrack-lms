@@ -3,7 +3,7 @@
 @section('title','Register - Edutrack LMS')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}">
+<link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}?v={{ filemtime(public_path('assets/css/student-design.css')) }}">
 @endpush
 
 @section('content')
@@ -16,7 +16,7 @@
  </a>
  <h2 class="od-h2">Create your account</h2>
  <p class="mt-2 text-sm od-meta">
- Start your learning journey with Edutrack
+ Make your account, then choose a course
  </p>
  </div>
 
@@ -129,7 +129,6 @@
  <i class="fas fa-eye text-sm"></i>
  </button>
  </div>
- <p class="mt-1 text-xs od-meta">Must be at least 8 characters with a number and uppercase letter</p>
  @error('password')
  <p class="mt-1 text-sm" style="color: var(--od-danger);">{{ $message }}</p>
  @enderror
@@ -151,6 +150,7 @@
  <i class="fas fa-eye text-sm"></i>
  </button>
  </div>
+ @include('partials.password-rules', ['rules' => ['length', 'upper', 'lower', 'number']])
  </div>
 
  {{-- Submit --}}

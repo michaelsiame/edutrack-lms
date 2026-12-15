@@ -49,7 +49,7 @@
  </div>
 
  <div class="mb-4">
- <label class="od-form-label">Max Price (ZMW)</label>
+ <label class="od-form-label">Highest price (K)</label>
  <input type="number" name="max_price" value="{{ request('max_price') }}" min="0"
  class="od-input" placeholder="e.g. 5000">
  </div>

@@ -122,7 +122,7 @@
                             @if($t->is_featured)
                             <span class="text-xs bg-primary-100 text-primary-700 px-2 py-0.5 rounded-full font-medium"><i class="fas fa-star mr-0.5"></i>Yes</span>
                             @else
-                            <span class="text-xs text-gray-400">—</span>
+                            <span class="text-xs text-gray-400">No</span>
                             @endif
                         </td>
                         <td class="px-4 py-3 text-right">

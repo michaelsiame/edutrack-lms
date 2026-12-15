@@ -22,7 +22,7 @@
         .body p { margin: 0 0 14px; }
         .body ul { margin: 0 0 16px; padding-left: 20px; }
         .body li { margin-bottom: 6px; }
-        .card { background: #f8f6f1; border: 1px solid #ece6d8; border-left: 4px solid #0b3a5f; padding: 16px 18px; margin: 20px 0; border-radius: 10px; }
+        .card { background: #f8f6f1; border: 1px solid #d9d0bc; padding: 16px 18px; margin: 20px 0; border-radius: 10px; }
         .card-success { border-left-color: #047857; background: #f0fdf4; border-color: #d1fae5; }
         .card-warning { border-left-color: #b45309; background: #fffbeb; border-color: #fde68a; }
         .btn { display: inline-block; padding: 14px 28px; background: #0b3a5f; color: #ffffff !important; text-decoration: none; border-radius: 10px; font-weight: 600; font-size: 16px; margin-top: 6px; }

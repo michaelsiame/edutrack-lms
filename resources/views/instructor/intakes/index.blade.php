@@ -62,7 +62,7 @@
                                     <div>Deadline: {{ $intake->application_deadline->format('M d, Y') }}</div>
                                 @endif
                                 @if(!$intake->start_date && !$intake->application_deadline)
-                                    <span class="text-gray-400">—</span>
+                                    <span class="text-gray-400">No dates set</span>
                                 @endif
                             </td>
                             <td>

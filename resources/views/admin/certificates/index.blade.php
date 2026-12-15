@@ -88,7 +88,7 @@
                                         <span class="ml-1 px-2 py-0.5 rounded-full text-xs font-medium" style="background: var(--od-accent-soft); color: var(--od-accent);">{{ $certificate->classification }}</span>
                                     @endif
                                 @else
-                                    <span class="text-gray-400">—</span>
+                                    <span class="text-gray-400">None</span>
                                 @endif
                             </td>
                             <td class="px-4 py-3 text-gray-500 text-sm">{{ $certificate->issued_at?->format('M d, Y') ?? 'N/A' }}</td>

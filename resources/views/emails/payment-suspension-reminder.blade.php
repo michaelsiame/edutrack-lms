@@ -10,7 +10,7 @@
     <tr><td><strong>Student No.</strong></td><td>{{ $studentNumber }}</td></tr>
     <tr><td><strong>Programme</strong></td><td>{{ $programme }}</td></tr>
     @if(!empty($outstanding))
-    <tr><td><strong>Outstanding Balance</strong></td><td>{{ $currency ?? 'ZMW' }} {{ number_format((float) $outstanding, 2) }}</td></tr>
+    <tr><td><strong>Outstanding Balance</strong></td><td>{{ kwacha($outstanding) }}</td></tr>
     @endif
 </table>
 

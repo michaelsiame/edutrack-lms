@@ -5,7 +5,7 @@
 
 @section('content')
 <p>Hi {{ $name ?? 'there' }},</p>
-<p>Great news! You have successfully enrolled in <strong>{{ $course ?? 'your course' }}</strong>. We're excited to have you on this learning journey.</p>
+<p>You are now enrolled in <strong>{{ $course ?? 'your course' }}</strong>. We look forward to teaching you.</p>
 
 <div class="card card-success">
     <strong>What happens next?</strong><br>

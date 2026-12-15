@@ -4,7 +4,7 @@
 @section('page_title','My Payments')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}">
+<link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}?v={{ filemtime(public_path('assets/css/student-design.css')) }}">
 @endpush
 
 @section('content')
@@ -16,7 +16,7 @@
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
         <div class="od-stat-card">
             <div>
-                <div class="od-stat-value od-num">ZMW {{ number_format($totalPaid ?? 0, 0) }}</div>
+                <div class="od-stat-value od-num">{{ kwacha($totalPaid ?? 0) }}</div>
                 <div class="od-stat-label">Total Paid</div>
             </div>
             <div class="od-stat-icon" style="background: var(--od-green-soft); color: var(--od-green);">
@@ -25,7 +25,7 @@
         </div>
         <div class="od-stat-card">
             <div>
-                <div class="od-stat-value od-num">ZMW {{ number_format($totalPending ?? 0, 0) }}</div>
+                <div class="od-stat-value od-num">{{ kwacha($totalPending ?? 0) }}</div>
                 <div class="od-stat-label">Total Pending</div>
             </div>
             <div class="od-stat-icon" style="background: var(--od-accent-soft); color: var(--od-accent);">
@@ -82,7 +82,7 @@
                                 @endif
                             </td>
                             <td class="num-col">
-                                <span class="text-sm font-bold">ZMW {{ number_format($payment->amount, 2) }}</span>
+                                <span class="text-sm font-bold">{{ kwacha($payment->amount) }}</span>
                             </td>
                             <td>
                                 <div class="flex items-center gap-2 text-sm" style="color: var(--od-muted);">

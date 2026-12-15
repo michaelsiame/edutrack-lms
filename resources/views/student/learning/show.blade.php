@@ -4,7 +4,7 @@
 @section('page_title', $lesson->title)
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}">
+<link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}?v={{ filemtime(public_path('assets/css/student-design.css')) }}">
 <style>
     /* Override dashboard bg for learning pages */
     .od-learn-page { background: var(--od-bg); }
@@ -57,8 +57,9 @@
     .od-lesson-content li { margin-bottom: .25em; }
     .od-lesson-content img { max-width: 100%; height: auto; border-radius: 10px; margin: 1em 0; }
     .od-lesson-content blockquote {
-        border-left: 3px solid var(--od-accent);
-        padding-left: 1em;
+        background: color-mix(in oklch, var(--od-accent) 7%, transparent);
+        border-radius: 8px;
+        padding: .75em 1em;
         margin: 1em 0;
         color: var(--od-muted);
     }
@@ -170,7 +171,7 @@
                                     <span class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" style="background: var(--od-danger);"></span>
                                     <span class="relative inline-flex rounded-full h-2 w-2" style="background: var(--od-danger);"></span>
                                 </span>
-                                Live class — Join now
+                                Live class: join now
                             @else
                                 <i class="fas fa-video"></i>
                                 Live class · {{ $modSession->scheduled_start_time->format('M j, g:i A') }}
@@ -346,7 +347,7 @@
                 @php
                     $mqAccent = $moduleQuizState['passed'] ? 'var(--od-green)' : ($moduleQuizState['locked'] ? 'var(--od-muted)' : 'var(--od-accent)');
                 @endphp
-                <div class="od-card mt-5" style="border-left: 4px solid {{ $mqAccent }};">
+                <div class="od-card mt-5" style="border: 1px solid {{ $mqAccent }};">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div class="flex items-start gap-3">
                             <span class="inline-flex items-center justify-center rounded-lg shrink-0"
@@ -404,7 +405,7 @@
                 @if($enrollment->isInPerson())
                     {{-- In-person learners are assessed and progressed by their instructor in class. --}}
                     <div class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium" style="background: var(--od-navy-soft); color: var(--od-navy);">
-                        <i class="fas fa-chalkboard-teacher"></i> In-person class — your instructor records your progress
+                        <i class="fas fa-chalkboard-teacher"></i> In-person class: your instructor records your progress
                     </div>
                 @elseif(!$lesson->is_completed && !in_array($lesson->lesson_type, ['Quiz', 'Assignment']))
                     <form action="{{ route('student.learning.complete', ['course' => $course, 'lesson' => $lesson]) }}" method="POST" id="completeForm">

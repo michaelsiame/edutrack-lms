@@ -1,10 +1,10 @@
 @extends('layouts.app')
 
 @section('title', $lesson->title . ' - ' . $course->title)
-@section('meta_description', 'Preview ' . $lesson->title . ' from ' . $course->title . ' — free lesson available before enrollment.')
+@section('meta_description', 'Preview ' . $lesson->title . ' from ' . $course->title . '. A free lesson you can open before you enrol.')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}">
+<link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}?v={{ filemtime(public_path('assets/css/student-design.css')) }}">
 <style>
     .od-preview-layout {
         display: grid;
@@ -34,8 +34,9 @@
     .od-lesson-content ul, .od-lesson-content ol { margin-bottom: 1em; padding-left: 1.5em; }
     .od-lesson-content img { max-width: 100%; border-radius: 10px; margin: 1em 0; }
     .od-lesson-content blockquote {
-        border-left: 3px solid var(--od-accent);
-        padding-left: 1em;
+        background: color-mix(in oklch, var(--od-accent) 7%, transparent);
+        border-radius: 8px;
+        padding: .75em 1em;
         margin: 1em 0;
         color: var(--od-muted);
     }

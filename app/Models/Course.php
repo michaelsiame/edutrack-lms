@@ -174,7 +174,7 @@ class Course extends Model
 
     public function getFormattedPriceAttribute(): string
     {
-        return 'ZMW ' . number_format($this->price, 2);
+        return kwacha($this->price);
     }
 
     /**

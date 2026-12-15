@@ -10,7 +10,7 @@
 <table class="meta">
     <tr>
         <td>Amount Paid</td>
-        <td>ZMW {{ $amount ?? '0.00' }}</td>
+        <td>{{ kwacha($amount ?? 0) }}</td>
     </tr>
     <tr>
         <td>Course</td>
@@ -28,14 +28,14 @@
     @if(isset($balance) && $balance > 0)
     <tr>
         <td>Balance still to pay</td>
-        <td>ZMW {{ number_format($balance, 2) }}</td>
+        <td>{{ kwacha($balance) }}</td>
     </tr>
     @endif
 </table>
 
 @if(isset($balance) && $balance > 0)
 <div class="card">
-    Thank you. You still have ZMW {{ number_format($balance, 2) }} to pay on this course. Your dashboard shows what is paid and what is left.
+    Thank you. You still have {{ kwacha($balance) }} to pay on this course. Your dashboard shows what is paid and what is left.
 </div>
 @elseif(isset($balance))
 <div class="card card-success">

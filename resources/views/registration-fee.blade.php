@@ -1,9 +1,11 @@
 @extends('layouts.app')
 
+@section('info_on_page', '1')
+
 @section('title', 'Registration Fee - Edutrack LMS')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}">
+<link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}?v={{ filemtime(public_path('assets/css/student-design.css')) }}">
 <style>
 .payment-field-group { transition: opacity 0.2s ease, transform 0.2s ease; }
 .payment-field-group.hidden-group { display: none; }
@@ -82,7 +84,7 @@
                             <i class="fas fa-clock text-xl" style="color: var(--od-fg);"></i>
                         </div>
                         <p class="od-eyebrow mb-1">Payment In Progress</p>
-                        <p class="od-h2" style="color: var(--od-fg);">{{ setting('currency', 'ZMW') }} {{ number_format($fee->amount, 2) }}</p>
+                        <p class="od-h2" style="color: var(--od-fg);">{{ kwacha($fee->amount) }}</p>
                         <p class="od-meta mt-1">{{ ucfirst(str_replace('_', ' ', $fee->payment_method)) }}</p>
                     </div>
 
@@ -103,7 +105,7 @@
                             <i class="fas fa-university text-xl" style="color: var(--od-surface);"></i>
                         </div>
                         <p class="od-eyebrow mb-1" style="color: var(--od-navy);">Submitted for Verification</p>
-                        <p class="od-h2" style="color: var(--od-navy);">{{ setting('currency', 'ZMW') }} {{ number_format($fee->amount, 2) }}</p>
+                        <p class="od-h2" style="color: var(--od-navy);">{{ kwacha($fee->amount) }}</p>
                         <p class="od-meta mt-1">Bank Deposit</p>
                     </div>
 
@@ -132,8 +134,8 @@
                 <div class="text-center py-6">
                     <div class="inline-block p-6 rounded-xl mb-6" style="background: var(--od-navy-soft);">
                         <p class="od-eyebrow mb-1">Amount Due</p>
-                        <p class="od-h1" style="color: var(--od-navy);">{{ setting('currency', 'ZMW') }} {{ number_format($feeAmount, 2) }}</p>
-                        <p class="od-meta mt-1">{{ setting('currency', 'ZMW') === 'ZMW' ? 'Zambian Kwacha' : setting('currency', 'ZMW') }}</p>
+                        <p class="od-h1" style="color: var(--od-navy);">{{ kwacha($feeAmount) }}</p>
+                        <p class="od-meta mt-1">Zambian Kwacha</p>
                     </div>
                     <p class="od-meta mb-8">This is a mandatory one-time registration fee for all new students at Edutrack Computer Training College.</p>
                 </div>
@@ -200,7 +202,7 @@
                         </div>
 
                         <button type="submit" id="pay-button" class="od-btn od-btn-primary w-full od-btn-lg" data-loading-text="Processing...">
-                            <i class="fas fa-lock mr-2"></i> Pay {{ setting('currency', 'ZMW') }} {{ number_format($feeAmount, 2) }}
+                            <i class="fas fa-lock mr-2"></i> Pay {{ kwacha($feeAmount) }}
                         </button>
                     </div>
 
@@ -211,7 +213,7 @@
                                 <i class="fas fa-info-circle mt-0.5" style="color: var(--od-navy);"></i>
                                 <div class="text-sm" style="color: color-mix(in oklch, var(--od-navy) 70%, black);">
                                     <p class="font-medium">Bank Deposit Instructions</p>
-                                    <p class="mt-1">Deposit <strong>{{ setting('currency', 'ZMW') }} {{ number_format($feeAmount, 2) }}</strong> at any branch:</p>
+                                    <p class="mt-1">Deposit <strong>{{ kwacha($feeAmount) }}</strong> at any branch:</p>
                                     <p class="mt-1">Bank: <strong>{{ setting('bank_name', 'Not configured') }}</strong></p>
                                     <p>Account: <strong>{{ setting('bank_account_name', 'Not configured') }}</strong></p>
                                     <p>A/C No: <strong>{{ setting('bank_account_number', 'Not configured') }}</strong></p>

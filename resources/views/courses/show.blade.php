@@ -3,7 +3,7 @@
 @section('title', $course->title .' - Edutrack LMS')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}">
+<link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}?v={{ filemtime(public_path('assets/css/student-design.css')) }}">
 @endpush
 
 @section('content')
@@ -154,7 +154,7 @@
                     <div class="text-center mb-6">
                         <p class="text-3xl font-bold od-num" style="color: var(--od-fg);">{{ $course->formatted_price }}</p>
                         @if($course->discount_price)
-                            <p class="text-sm od-meta line-through">ZMW {{ number_format($course->price, 2) }}</p>
+                            <p class="text-sm od-meta line-through">{{ kwacha($course->price) }}</p>
                         @endif
                     </div>
 
@@ -174,7 +174,7 @@
                                     <i class="fas fa-credit-card mr-2"></i>Complete Payment
                                 </a>
                                 <p class="mt-2 text-xs text-center od-meta">
-                                    Paid: K{{ number_format($enrollment->amount_paid, 2) }} / K{{ number_format($enrollment->effectivePrice(), 2) }}
+                                    Paid: {{ kwacha($enrollment->amount_paid) }} of {{ kwacha($enrollment->effectivePrice()) }}
                                 </p>
                             @endif
                         @else

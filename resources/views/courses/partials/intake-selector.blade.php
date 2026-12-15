@@ -45,8 +45,8 @@
                             @endif
                             <div class="font-medium" style="color: var(--od-fg);">
                                 @if($intake->price_override)
-                                    ZMW {{ number_format($intake->price_override, 2) }}
-                                    <span class="text-gray-400 line-through text-xs">ZMW {{ number_format($course->price, 2) }}</span>
+                                    {{ kwacha($intake->price_override) }}
+                                    <span class="text-gray-400 line-through text-xs">{{ kwacha($course->price) }}</span>
                                 @else
                                     {{ $course->formatted_price }}
                                 @endif

@@ -41,7 +41,7 @@
  <li>A non-refundable registration fee of K150 is required for all new students</li>
  <li>A minimum deposit of 30% of the course fee is required to activate enrollment</li>
  <li>Full payment must be completed before certificate issuance</li>
- <li>Payments are accepted via Lenco bank transfer, MTN Mobile Money, Airtel Money, Zamtel Kwacha, or direct bank deposit</li>
+ <li>Payments are accepted by MTN Mobile Money, Airtel Money, Zamtel Kwacha, bank transfer or direct bank deposit, through a licensed mobile money payment provider</li>
  <li>Course fees are non-transferable between students</li>
  </ul>
 

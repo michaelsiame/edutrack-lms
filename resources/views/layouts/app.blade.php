@@ -8,7 +8,8 @@
     <title>@yield('title', config('app.name', 'Edutrack Computer Training College'))</title>
 
     <!-- Meta Tags -->
-    <meta name="description" content="@yield('meta_description', 'Edutrack Computer Training College - Quality computer training in Zambia. Transform your future with industry-recognized certification programs.')">
+    <meta name="description" content="@yield('meta_description', 'Computer courses with certificates at Edutrack Computer Training College in Kalomo, Zambia. Learn in class or online and pay in parts.')">
+    <link rel="canonical" href="{{ url()->current() }}">
     <meta name="keywords" content="computer training, Zambia, courses, certification, web development, digital marketing, Kalomo">
     <meta name="author" content="Edutrack Computer Training College">
 
@@ -16,7 +17,7 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="{{ url()->current() }}">
     <meta property="og:title" content="@yield('title', config('app.name'))">
-    <meta property="og:description" content="@yield('meta_description', 'Quality computer training institution in Zambia')">
+    <meta property="og:description" content="@yield('meta_description', 'Computer courses with certificates at Edutrack Computer Training College in Kalomo, Zambia.')">
     <meta property="og:image" content="@yield('og_image', asset('assets/images/logo.png'))">
 
     <!-- Favicon -->
@@ -34,7 +35,7 @@
 
     <!-- Design Tokens + Open Design Components -->
     <link rel="stylesheet" href="{{ asset('assets/css/tokens.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}?v={{ filemtime(public_path('assets/css/student-design.css')) }}">
 
     <link rel="stylesheet" href="{{ asset('assets/css/whatsapp-button.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/ui-fixes.css') }}">
@@ -180,7 +181,8 @@
     <x-promotion-banner />
 
     <!-- Flash Messages / Toast Notifications -->
-    @if(session('success') || session('error') || session('warning') || session('info'))
+    @php($infoToast = session('info') && ! View::hasSection('info_on_page'))
+    @if(session('success') || session('error') || session('warning') || $infoToast)
     <div class="fixed top-4 right-4 z-[60] w-full max-w-sm space-y-2 px-4" x-data>
         @if(session('success'))
         <x-toast type="success" :message="session('success')" />
@@ -191,7 +193,7 @@
         @if(session('warning'))
         <x-toast type="warning" :message="session('warning')" />
         @endif
-        @if(session('info'))
+        @if($infoToast)
         <x-toast type="info" :message="session('info')" />
         @endif
     </div>

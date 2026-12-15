@@ -4,7 +4,7 @@
 @section('page_title', 'Write a Review')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}">
+<link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}?v={{ filemtime(public_path('assets/css/student-design.css')) }}">
 <style>
 .od-star-rating {
   display: inline-flex;

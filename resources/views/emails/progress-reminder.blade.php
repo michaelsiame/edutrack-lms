@@ -5,7 +5,7 @@
 
 @section('content')
 <p>Hello {{ $student->first_name ?? 'Student' }},</p>
-<p>We noticed you haven't been active in your course for a while. Don't worry — you can pick up right where you left off!</p>
+<p>We noticed you haven't been active in your course for a while. You can pick up where you left off.</p>
 
 <div class="card card-warning">
     <div style="font-size: 16px; font-weight: 600; color: #b45309; margin-bottom: 10px;">{{ $course->title ?? 'Your Course' }}</div>

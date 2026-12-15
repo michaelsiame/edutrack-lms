@@ -47,7 +47,7 @@
  <li>Payment method preferences</li>
  <li>Transaction history and receipt numbers</li>
  <li>Payment status (completed, pending, failed)</li>
- <li><strong>Note:</strong> We do not store full credit card or mobile money PIN details. Payments are processed securely through Lenco and mobile money providers.</li>
+ <li><strong>Note:</strong> We do not store full credit card or mobile money PIN details. Payments are processed securely by a licensed mobile money payment provider.</li>
  </ul>
 
  <h3 class="text-lg font-medium mt-4 mb-2" style="color: var(--od-fg);">1.4 Technical Information</h3>
@@ -73,7 +73,7 @@
  <p class="od-meta">We do not sell your personal information. We may share your information only in the following circumstances:</p>
  <ul class="list-disc pl-6 space-y-2 od-meta">
  <li><strong>With instructors:</strong> Instructors can see the names, emails, and progress of students enrolled in their courses</li>
- <li><strong>With payment processors:</strong> Lenco, MTN, Airtel, and Zamtel receive only the information necessary to process payments</li>
+ <li><strong>With payment processors:</strong> our licensed payment provider and your mobile money network (MTN, Airtel or Zamtel) receive only the information needed to process your payment</li>
  <li><strong>With TEVETA:</strong> We may share aggregated enrollment and completion data for accreditation purposes</li>
  <li><strong>Legal requirements:</strong> We may disclose information if required by Zambian law or court order</li>
  </ul>
@@ -119,8 +119,7 @@
  <h2 class="od-h3 mt-8 mb-3">8. Third-Party Services</h2>
  <p class="od-meta">We integrate with the following third-party services:</p>
  <ul class="list-disc pl-6 space-y-2 od-meta">
- <li><strong>Lenco:</strong> Payment processing (bank transfers)</li>
- <li><strong>MTN / Airtel / Zamtel:</strong> Mobile money payments</li>
+ <li><strong>A licensed mobile money payment provider:</strong> card, bank and mobile money payments (MTN, Airtel or Zamtel)</li>
  <li><strong>Google:</strong> OAuth login and Drive storage (optional)</li>
  <li><strong>Jitsi Meet:</strong> Live video sessions</li>
  </ul>

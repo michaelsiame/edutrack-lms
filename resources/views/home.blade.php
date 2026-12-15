@@ -70,7 +70,7 @@
         <h1 class="od-h1 animate-fade-in" style="color: #F5832B; font-weight: 800; font-size: clamp(34px, 3.8vw, 54px); line-height: 1.08;">
           Edutrack Computer Training College
         </h1>
-        <p class="text-2xl xl:text-3xl font-medium mt-2 mb-4" style="color: #FFFFFF;">Transform Your Future</p>
+        <p class="text-2xl xl:text-3xl font-medium mt-2 mb-4" style="color: #FFFFFF;">Computer courses in Kalomo, with certificates</p>
         <p class="text-lg xl:text-xl mt-4 mb-6 max-w-md leading-relaxed" style="color: color-mix(in oklch, var(--od-surface), transparent 22%);">
           Hands-on computer training in Kalomo. Learn web design, digital marketing, graphic design, and office packages in practical classes led by instructors with real industry experience.
         </p>
@@ -116,7 +116,7 @@
       <h1 class="od-h1 animate-fade-in" style="color: #F5832B; font-weight: 800; font-size: clamp(34px, 3.8vw, 54px); line-height: 1.08;">
         Edutrack Computer Training College
       </h1>
-      <p class="text-xl font-medium mt-1 mb-4" style="color: #FFFFFF;">Transform Your Future</p>
+      <p class="text-xl font-medium mt-1 mb-4" style="color: #FFFFFF;">Computer courses in Kalomo, with certificates</p>
       <p class="text-base md:text-lg mt-2 mb-6 max-w-md mx-auto leading-relaxed" style="color: color-mix(in oklch, var(--od-surface), transparent 22%);">
         Hands-on computer training in Kalomo. Learn web design, digital marketing, graphic design, and office packages in practical classes led by instructors with real industry experience.
       </p>
@@ -190,7 +190,7 @@
       <p class="od-eyebrow">SIMPLE PROCESS</p>
       <h2 class="od-h2 mt-2">How Edutrack Works</h2>
       <p class="od-lead mx-auto mt-3">
-        From your first enquiry to your certificate — we've made it straightforward
+        From your first question to your certificate, here is each step
       </p>
     </div>
 
@@ -304,7 +304,7 @@
               <!-- Price and Button -->
               <div class="flex items-center justify-between">
                 <span class="text-xl font-bold" style="color: var(--od-navy);">
-                  {{ $course->price == 0 ? 'Free' : 'ZMW ' . number_format($course->price, 2) }}
+                  {{ $course->price == 0 ? 'Free' : kwacha($course->price) }}
                 </span>
                 <a href="{{ route('courses.show', $course) }}"
                   class="od-btn od-btn-primary od-btn-sm">
@@ -405,7 +405,7 @@
           <!-- Action -->
           <div class="flex items-center justify-between">
             <div class="text-2xl font-bold" style="color: var(--od-navy);">
-              {{ $course->price == 0 ? 'Free' : 'ZMW ' . number_format($course->price, 2) }}
+              {{ $course->price == 0 ? 'Free' : kwacha($course->price) }}
             </div>
             <a href="{{ route('courses.show', $course) }}"
               class="od-btn od-btn-primary od-btn-sm">
@@ -489,7 +489,7 @@ $intakeLabel = \App\Models\SystemSetting::get('next_intake_label');
         <div>
           <h3 class="text-xl font-bold" style="color: var(--od-fg);">{{ $intakeLabel ?: 'Next Intake Coming Soon' }}</h3>
           @if($nextIntakeDate)
-          <p style="color: color-mix(in oklch, var(--od-fg), transparent 30%);">Limited spots — register early to secure your place</p>
+          <p style="color: color-mix(in oklch, var(--od-fg), transparent 30%);">Places are limited. Register early to keep your place.</p>
           @endif
         </div>
       </div>
@@ -596,7 +596,7 @@ $intakeLabel = \App\Models\SystemSetting::get('next_intake_label');
       <p class="od-eyebrow">WHY US</p>
       <h2 class="od-h2 mt-2">Why Students Choose Edutrack</h2>
       <p class="od-lead mx-auto mt-3">
-        We're not the biggest college in Zambia — we're the one that gets you hired
+        We are not the biggest college in Zambia. We teach the skills employers ask for
       </p>
     </div>
 
@@ -604,7 +604,7 @@ $intakeLabel = \App\Models\SystemSetting::get('next_intake_label');
       @php
       $reasons = [
         ['icon' => 'fa-certificate', 'title' => 'TEVETA Registered', 'desc' => 'Fully certified by the Technical Education, Vocational and Entrepreneurship Training Authority. Your certificate is recognized nationwide.'],
-        ['icon' => 'fa-laptop-code', 'title' => 'Learn by Building', 'desc' => 'Every course includes real projects — websites, marketing campaigns, design portfolios — that you can show employers.'],
+        ['icon' => 'fa-laptop-code', 'title' => 'Learn by Building', 'desc' => 'Every course includes real projects you can show employers: websites, marketing campaigns and design work.'],
         ['icon' => 'fa-chalkboard-teacher', 'title' => 'Instructors Who Work', 'desc' => 'Our tutors are active freelancers and agency professionals. They teach what actually works today, not outdated theory.'],
         ['icon' => 'fa-hand-holding-usd', 'title' => 'Flexible Payments', 'desc' => 'Pay the full fee upfront or spread it across instalments. We accept MTN, Airtel, Zamtel, and bank transfers.'],
         ['icon' => 'fa-briefcase', 'title' => 'Job Placement Help', 'desc' => 'We connect strong graduates with local businesses and remote freelance opportunities. Many of our students start earning before they finish.'],

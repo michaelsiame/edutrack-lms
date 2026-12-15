@@ -4,7 +4,7 @@
 @section('page_title','My Learning')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}">
+<link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}?v={{ filemtime(public_path('assets/css/student-design.css')) }}">
 <style>
     .ot-welcome-overlay {
         position: fixed; inset: 0; z-index: 200;
@@ -43,7 +43,7 @@
         <button type="button" class="ot-welcome-close" aria-label="Close" onclick="closeWelcome()">&times;</button>
         <p class="od-eyebrow" style="margin:0 0 6px;">WELCOME TO EDUTRACK</p>
         <h2 id="welcomeTitle" class="od-h2" style="margin:0 0 6px;">Hello {{ auth()->user()->first_name ?? 'there' }}!</h2>
-        <p class="od-meta" style="margin:0 0 20px;">Here's how your learning journey works — four simple steps:</p>
+        <p class="od-meta" style="margin:0 0 20px;">How your course works, in four steps:</p>
         <div class="ot-welcome-steps">
             <div class="ot-welcome-step">
                 <span class="ot-welcome-ico"><i class="fas fa-id-card"></i></span>
@@ -87,7 +87,7 @@
 
     {{-- Getting-started strip — shown until the student has paid the registration fee and enrolled --}}
     @if(!$hasRegistrationFee || !$hasEnrolment)
-        <div class="od-card mb-8" style="border-left: 4px solid var(--od-accent);">
+        <div class="od-card mb-8" style="border: 1px solid color-mix(in oklch, var(--od-accent) 35%, transparent); background: color-mix(in oklch, var(--od-accent) 5%, transparent);">
             <p class="od-eyebrow" style="margin:0 0 10px;">Getting started</p>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {{-- Step 1: registration fee --}}
@@ -266,7 +266,7 @@
                             <i class="fas fa-book-open text-xl"></i>
                         </div>
                         <h4>No courses yet</h4>
-                        <p>Enroll in a course to start your learning journey.</p>
+                        <p>Enrol in a course to start learning.</p>
                         <a href="{{ route('courses.index') }}" class="od-btn od-btn-primary">Browse Courses</a>
                     </div>
                 @endforelse
@@ -371,11 +371,11 @@
             <div class="grid grid-cols-2 gap-3 mb-4">
                 <div style="padding: 12px; background: var(--od-fg-soft); border-radius: 10px;">
                     <div class="od-meta" style="margin-bottom: 4px;">Total paid</div>
-                    <div class="od-num" style="font-size: 20px; font-weight: 600; color: var(--od-fg);">ZMW {{ number_format($totalPaid, 0) }}</div>
+                    <div class="od-num" style="font-size: 20px; font-weight: 600; color: var(--od-fg);">{{ kwacha($totalPaid) }}</div>
                 </div>
                 <div style="padding: 12px; background: var(--od-fg-soft); border-radius: 10px;">
                     <div class="od-meta" style="margin-bottom: 4px;">Balance due</div>
-                    <div class="od-num" style="font-size: 20px; font-weight: 600; color: var(--od-fg);">ZMW {{ number_format($balanceDue, 0) }}</div>
+                    <div class="od-num" style="font-size: 20px; font-weight: 600; color: var(--od-fg);">{{ kwacha($balanceDue) }}</div>
                 </div>
             </div>
             @if($enrollmentsWithBalance->count() > 0)
@@ -387,7 +387,7 @@
                             <div class="flex items-center justify-between p-3 rounded-lg" style="background: var(--od-fg-soft);">
                                 <div class="min-w-0 flex-1 mr-3">
                                     <p class="font-medium text-sm truncate" style="color: var(--od-fg);">{{ $course?->title ?? 'Unknown Course' }}</p>
-                                    <p class="text-xs" style="color: var(--od-muted);">Balance ZMW {{ number_format($enrollment->balanceDue(), 0) }}</p>
+                                    <p class="text-xs" style="color: var(--od-muted);">Balance {{ kwacha($enrollment->balanceDue()) }}</p>
                                 </div>
                                 @if($course)
                                     <a href="{{ route('checkout.show', $course) }}" class="od-btn od-btn-primary od-btn-sm flex-shrink-0">
@@ -410,7 +410,7 @@
                             <tr>
                                 <td>{{ $payment->created_at?->format('d M Y') ?? 'N/A' }}</td>
                                 <td>{{ $payment->course?->title ?? 'N/A' }}</td>
-                                <td class="num-col">ZMW {{ number_format($payment->amount, 0) }}</td>
+                                <td class="num-col">{{ kwacha($payment->amount) }}</td>
                             </tr>
                         @endforeach
                     </tbody>

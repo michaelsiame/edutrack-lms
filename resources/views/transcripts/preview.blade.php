@@ -464,11 +464,11 @@ $demo_enrollments = $enrollments ?? [
         'final_score' => '92.5%',
         'certificate_number' => 'EDTRK-2026-100039',
         'assessments' => [
-            ['code' => 'M01', 'title' => 'Microsoft Word Mastery — Word Practical Project', 'type' => 'Assignment', 'score' => 95, 'max' => 100, 'percentage' => '95%', 'grade' => 'Distinction', 'credits' => '-'],
-            ['code' => 'M01', 'title' => 'Microsoft Word Mastery — Module Quiz', 'type' => 'Graded', 'score' => 88, 'max' => 100, 'percentage' => '88%', 'grade' => 'Distinction', 'credits' => '-'],
-            ['code' => 'M02', 'title' => 'Microsoft Excel Mastery — Excel Budget Project', 'type' => 'Assignment', 'score' => 92, 'max' => 100, 'percentage' => '92%', 'grade' => 'Distinction', 'credits' => '-'],
-            ['code' => 'M02', 'title' => 'Microsoft Excel Mastery — Module Quiz', 'type' => 'Graded', 'score' => 85, 'max' => 100, 'percentage' => '85%', 'grade' => 'Distinction', 'credits' => '-'],
-            ['code' => 'M03', 'title' => 'PowerPoint & Publisher — Final Assessment', 'type' => 'Final Exam', 'score' => 96, 'max' => 100, 'percentage' => '96%', 'grade' => 'Distinction', 'credits' => '-'],
+            ['code' => 'M01', 'title' => 'Microsoft Word Mastery: Word Practical Project', 'type' => 'Assignment', 'score' => 95, 'max' => 100, 'percentage' => '95%', 'grade' => 'Distinction', 'credits' => '-'],
+            ['code' => 'M01', 'title' => 'Microsoft Word Mastery: Module Quiz', 'type' => 'Graded', 'score' => 88, 'max' => 100, 'percentage' => '88%', 'grade' => 'Distinction', 'credits' => '-'],
+            ['code' => 'M02', 'title' => 'Microsoft Excel Mastery: Excel Budget Project', 'type' => 'Assignment', 'score' => 92, 'max' => 100, 'percentage' => '92%', 'grade' => 'Distinction', 'credits' => '-'],
+            ['code' => 'M02', 'title' => 'Microsoft Excel Mastery: Module Quiz', 'type' => 'Graded', 'score' => 85, 'max' => 100, 'percentage' => '85%', 'grade' => 'Distinction', 'credits' => '-'],
+            ['code' => 'M03', 'title' => 'PowerPoint & Publisher: Final Assessment', 'type' => 'Final Exam', 'score' => 96, 'max' => 100, 'percentage' => '96%', 'grade' => 'Distinction', 'credits' => '-'],
         ],
     ],
     [
@@ -483,9 +483,9 @@ $demo_enrollments = $enrollments ?? [
         'final_score' => '75.0%',
         'certificate_number' => null,
         'assessments' => [
-            ['code' => 'M01', 'title' => 'Introduction to Python — Control Flow Quiz', 'type' => 'Graded', 'score' => 78, 'max' => 100, 'percentage' => '78%', 'grade' => 'Merit', 'credits' => '-'],
-            ['code' => 'M02', 'title' => 'Data Types and Variables — Data Structures Assignment', 'type' => 'Assignment', 'score' => 82, 'max' => 100, 'percentage' => '82%', 'grade' => 'Merit', 'credits' => '-'],
-            ['code' => 'M03', 'title' => 'Control Flow — Python Basics Quiz', 'type' => 'Practice', 'score' => 65, 'max' => 100, 'percentage' => '65%', 'grade' => 'Credit', 'credits' => '-'],
+            ['code' => 'M01', 'title' => 'Introduction to Python: Control Flow Quiz', 'type' => 'Graded', 'score' => 78, 'max' => 100, 'percentage' => '78%', 'grade' => 'Merit', 'credits' => '-'],
+            ['code' => 'M02', 'title' => 'Data Types and Variables: Data Structures Assignment', 'type' => 'Assignment', 'score' => 82, 'max' => 100, 'percentage' => '82%', 'grade' => 'Merit', 'credits' => '-'],
+            ['code' => 'M03', 'title' => 'Control Flow: Python Basics Quiz', 'type' => 'Practice', 'score' => 65, 'max' => 100, 'percentage' => '65%', 'grade' => 'Credit', 'credits' => '-'],
         ],
     ],
 ];
@@ -495,7 +495,7 @@ $demo_enrollments = $enrollments ?? [
   @foreach($demo_enrollments as $enrollment)
   <div class="course-section">
     <div class="course-header">
-      <div class="title">{{ $enrollment['course_code'] }} — {{ $enrollment['course_title'] }}</div>
+      <div class="title">{{ $enrollment['course_code'] }}: {{ $enrollment['course_title'] }}</div>
       <div class="meta">
         Level: {{ $enrollment['level'] }} | Duration: {{ $enrollment['credits'] }} weeks
       </div>

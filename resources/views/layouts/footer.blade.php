@@ -14,7 +14,7 @@
                     </div>
                 </div>
                 <p class="od-footer-text mb-4">
-                    Transform your future with Zambia's premier computer training institution.
+                    Practical computer courses with certificates, in class in Kalomo or online.
                     Quality education, industry-recognized certification.
                 </p>
                 <div class="flex items-center space-x-3">

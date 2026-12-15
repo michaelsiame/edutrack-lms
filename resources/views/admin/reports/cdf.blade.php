@@ -116,7 +116,7 @@
                         <td class="px-4 py-3 text-gray-700 dark:text-gray-300">{{ $enrollment->course?->title ?? 'N/A' }}</td>
                         <td class="px-4 py-3">{{ $enrollment->enrollment_status }}</td>
                         <td class="px-4 py-3 text-right">{{ setting('currency', 'ZMW') }} {{ number_format($enrollment->amount_paid, 2) }}</td>
-                        <td class="px-4 py-3 text-gray-600 dark:text-gray-400">{{ $enrollment->sponsor_reference ?? '—' }}</td>
+                        <td class="px-4 py-3 text-gray-600 dark:text-gray-400">{{ $enrollment->sponsor_reference ?? 'None' }}</td>
                     </tr>
                     @endforeach
                 </tbody>

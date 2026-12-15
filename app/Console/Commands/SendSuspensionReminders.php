@@ -46,7 +46,7 @@ class SendSuspensionReminders extends Command
             return self::SUCCESS;
         }
 
-        $this->info(($send ? 'SENDING' : 'DRY-RUN — would send') . " {$plans->count()} suspension reminder(s). Suspension date: {$suspensionDate}");
+        $this->info(($send ? 'SENDING' : 'DRY-RUN: would send') . " {$plans->count()} suspension reminder(s). Suspension date: {$suspensionDate}");
         $this->newLine();
 
         $sent = 0;
@@ -60,7 +60,7 @@ class SendSuspensionReminders extends Command
                 continue;
             }
 
-            $studentNumber = Student::where('user_id', $user->id)->value('student_number') ?: '—';
+            $studentNumber = Student::where('user_id', $user->id)->value('student_number') ?: 'None';
             $programme = $plan->course?->title ?? 'your programme';
             $name = trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? '')) ?: 'Student';
 
@@ -101,7 +101,7 @@ class SendSuspensionReminders extends Command
 
             $emailService->queue(
                 $user->email,
-                'Payment Plan Reminder — LMS Access Suspension',
+                'Payment Plan Reminder: LMS Access Suspension',
                 $body,
                 [],
                 4

@@ -1,13 +1,13 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Gradebook — ' . $course->title)
-@section('page_title', 'Gradebook — ' . $course->title)
+@section('title', 'Gradebook: ' . $course->title)
+@section('page_title', 'Gradebook: ' . $course->title)
 
 @section('breadcrumbs')
     <span class="opacity-50">/</span>
     <a href="{{ auth()->user()->isAdmin() ? route('admin.courses.index') : route('instructor.courses.index') }}" class="hover:underline">Courses</a>
     <span class="opacity-50">/</span>
-    <span style="color: var(--od-fg);" class="font-medium">{{ $course->title }} — Gradebook</span>
+    <span style="color: var(--od-fg);" class="font-medium">{{ $course->title }}: Gradebook</span>
 @endsection
 
 
@@ -62,14 +62,14 @@ $hasAssessments = $quizzes->isNotEmpty() || $assignments->isNotEmpty();
                         <th class="text-left sticky left-0 bg-gray-50 dark:bg-gray-700/50 z-10">Student</th>
                         @foreach($quizzes as $quiz)
                         <th class="text-center">
-                            <a href="{{ route('instructor.quizzes.attempts', $quiz) }}" class="inline-block max-w-[140px] truncate hover:text-primary-600 dark:hover:text-primary-400" title="{{ $quiz->title }} — click to record marks">
+                            <a href="{{ route('instructor.quizzes.attempts', $quiz) }}" class="inline-block max-w-[140px] truncate hover:text-primary-600 dark:hover:text-primary-400" title="{{ $quiz->title }} (click to record marks)">
                                 <i class="fas fa-question-circle text-xs text-primary-500 mr-1"></i>{{ $quiz->title }}
                             </a>
                         </th>
                         @endforeach
                         @foreach($assignments as $assignment)
                         <th class="text-center">
-                            <a href="{{ route('instructor.assignments.index') }}" class="inline-block max-w-[140px] truncate hover:text-primary-600 dark:hover:text-primary-400" title="{{ $assignment->title }} — click to record marks">
+                            <a href="{{ route('instructor.assignments.index') }}" class="inline-block max-w-[140px] truncate hover:text-primary-600 dark:hover:text-primary-400" title="{{ $assignment->title }} (click to record marks)">
                                 <i class="fas fa-file-alt text-xs text-secondary-500 mr-1"></i>{{ $assignment->title }}
                             </a>
                         </th>
@@ -97,7 +97,7 @@ $hasAssessments = $quizzes->isNotEmpty() || $assignments->isNotEmpty();
                         @php $score = $row['quiz_scores'][$quiz->id] ?? null; @endphp
                         <td class="text-center">
                             <span class="od-badge {{ $scoreBadgeClass($score) }}">
-                                {{ $score !== null ? number_format($score, 1) . '%' : '—' }}
+                                {{ $score !== null ? number_format($score, 1) . '%' : 'Not marked' }}
                             </span>
                         </td>
                         @endforeach
@@ -105,13 +105,13 @@ $hasAssessments = $quizzes->isNotEmpty() || $assignments->isNotEmpty();
                         @php $score = $row['assignment_scores'][$assignment->id] ?? null; @endphp
                         <td class="text-center">
                             <span class="od-badge {{ $scoreBadgeClass($score) }}">
-                                {{ $score !== null ? number_format($score, 1) . '%' : '—' }}
+                                {{ $score !== null ? number_format($score, 1) . '%' : 'Not marked' }}
                             </span>
                         </td>
                         @endforeach
                         <td class="text-center">
                             <span class="od-badge {{ $scoreBadgeClass($row['final_grade']) }}">
-                                {{ $row['final_grade'] !== null ? number_format($row['final_grade'], 1) . '%' : '—' }}
+                                {{ $row['final_grade'] !== null ? number_format($row['final_grade'], 1) . '%' : 'Not marked' }}
                             </span>
                         </td>
                     </tr>

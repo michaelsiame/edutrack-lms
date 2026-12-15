@@ -69,7 +69,7 @@ class BatchGenerate2026Certificates extends Command
         }
 
         $this->newLine();
-        $this->info("Done. {$ok} processed, {$fail} failed." . ($dry ? ' (dry run — nothing written)' : " PDFs in storage/app/{$out}"));
+        $this->info("Done. {$ok} processed, {$fail} failed." . ($dry ? ' (dry run: nothing written)' : " PDFs in storage/app/{$out}"));
 
         return $fail === 0 ? self::SUCCESS : self::FAILURE;
     }
@@ -98,7 +98,7 @@ class BatchGenerate2026Certificates extends Command
                 if (Schema::hasTable('categories')) {
                     $catId = DB::table('categories')->value('id');
                 }
-                // No categories table on this schema — borrow a category_id
+                // No categories table on this schema: borrow a category_id
                 // already used by an existing course so the insert satisfies
                 // the NOT NULL column.
                 $catId = $catId ?? Course::whereNotNull('category_id')->value('category_id');
@@ -208,7 +208,7 @@ class BatchGenerate2026Certificates extends Command
 
         // Return everything the PDF needs, built from the list (NOT read back
         // from DB columns that may not exist, e.g. classification).
-        // Display title: drop "Basics of/in" — the 3-month duration implies it.
+        // Display title: drop "Basics of/in": the 3-month duration implies it.
         $displayTitle = $course->title ?? ('Certificate in ' . $courseTitle);
         $displayTitle = preg_replace('/\bBasics\s+(?:of|in)\s+/i', '', $displayTitle);
 

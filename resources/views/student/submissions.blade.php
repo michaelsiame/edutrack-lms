@@ -4,7 +4,7 @@
 @section('page_title', 'My Submissions')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}">
+<link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}?v={{ filemtime(public_path('assets/css/student-design.css')) }}">
 @endpush
 
 @section('content')
@@ -48,7 +48,7 @@
                                     @if($submission->status === 'Graded' && $submission->points_earned !== null)
                                         {{ $submission->points_earned }}/{{ $submission->assignment->max_points }}
                                     @else
-                                        <span class="od-meta">—</span>
+                                        <span class="od-meta">Not marked</span>
                                     @endif
                                 </td>
                             </tr>
@@ -103,7 +103,7 @@
                                     @if($attempt->score !== null)
                                         {{ $attempt->score }}%
                                     @else
-                                        <span class="od-meta">—</span>
+                                        <span class="od-meta">Not marked</span>
                                     @endif
                                 </td>
                             </tr>

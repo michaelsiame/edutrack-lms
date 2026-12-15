@@ -218,7 +218,7 @@
  <div>
  @if($enrollment->has_recorded_marks)
  <label class="od-form-label">Grade</label>
- <input type="text" value="{{ $enrollment->final_grade !== null ? $enrollment->final_grade.'%' : '—' }}" readonly title="Worked out from the marks in EduTrack: the course mark sheet, or marked quizzes and assignments"
+ <input type="text" value="{{ $enrollment->final_grade !== null ? $enrollment->final_grade.'%' : 'Not marked' }}" readonly title="Worked out from the marks in EduTrack: the course mark sheet, or marked quizzes and assignments"
  class="od-input w-24 bg-gray-100 dark:bg-gray-800 cursor-not-allowed">
  <span class="block text-xs text-gray-500 mt-1">From marked work</span>
  @else

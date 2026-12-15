@@ -24,7 +24,7 @@
             <div>
                 <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium {{ $course->status === 'published' ? 'bg-success-100 text-success-800' : 'bg-gray-100 text-gray-800' }}">{{ ucfirst($course->status) }}</span>
                 <h2 class="text-2xl font-bold text-gray-900 dark:text-white mt-2">{{ $course->title }}</h2>
-                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">{{ $course->category?->name ?? 'Uncategorised' }} · {{ $course->duration_weeks ?? '—' }} weeks · ZMW {{ number_format($course->price, 2) }}</p>
+                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">{{ $course->category?->name ?? 'Uncategorised' }} · {{ $course->duration_weeks ? $course->duration_weeks.' weeks' : 'Length not set' }} · ZMW {{ number_format($course->price, 2) }}</p>
             </div>
             <a href="{{ route('admin.courses.edit', $course) }}" class="od-btn od-btn-secondary od-btn-sm">
                 <i class="fas fa-edit"></i> Edit details
@@ -93,7 +93,7 @@
                 @foreach([
                     ['Category', $course->category?->name ?? 'N/A'],
                     ['Instructor', $course->instructor?->user?->full_name ?? 'TBA'],
-                    ['Duration', ($course->duration_weeks ?? '—').' weeks'],
+                    ['Duration', ($course->duration_weeks ? $course->duration_weeks.' weeks' : 'Not set')],
                     ['Level', $course->level ?? 'N/A'],
                     ['Price', 'ZMW '.number_format($course->price, 2)],
                     ['Intakes', $course->intakes->count()],

@@ -150,7 +150,7 @@ class TranscriptController extends Controller
                     $pct = $has && $max > 0 ? round(($submission->points_earned / $max) * 100, 1) : 0;
                     $code = $codeFor($assignment->lesson);
                     if ($code !== 'GEN') { $assessedModuleIds[$assignment->lesson->module_id] = true; }
-                    $prefix = $assignment->lesson?->title ? $assignment->lesson->title . ' — ' : '';
+                    $prefix = $assignment->lesson?->title ? $assignment->lesson->title . ': ' : '';
                     $rowsByCode[$code][] = [
                         'code' => $code,
                         'title' => $prefix . $assignment->title,
@@ -175,7 +175,7 @@ class TranscriptController extends Controller
                     $pct = $has ? round($attempt->score, 1) : 0;
                     $code = $codeFor($quiz->lesson);
                     if ($code !== 'GEN') { $assessedModuleIds[$quiz->lesson->module_id] = true; }
-                    $prefix = $quiz->lesson?->title ? $quiz->lesson->title . ' — ' : '';
+                    $prefix = $quiz->lesson?->title ? $quiz->lesson->title . ': ' : '';
                     $rowsByCode[$code][] = [
                         'code' => $code,
                         'title' => $prefix . $quiz->title,
@@ -413,7 +413,7 @@ class TranscriptController extends Controller
             $pdf->SetFillColor(42, 74, 122);
             $pdf->SetTextColor(255, 255, 255);
             $pdf->SetFont('helvetica', 'B', 10);
-            $pdf->Cell(140, 7, $enrollment['course_code'] . ' — ' . $enrollment['course_title'], 0, 0, 'L', true);
+            $pdf->Cell(140, 7, $enrollment['course_code'] . ': ' . $enrollment['course_title'], 0, 0, 'L', true);
             $pdf->Cell(36, 7, 'Level: ' . $enrollment['level'] . ' | ' . $enrollment['credits'] . ' weeks', 0, 1, 'R', true);
 
             // Meta bar

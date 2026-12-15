@@ -435,7 +435,7 @@ class AcceptanceLetterService
             foreach ($terms as $term) {
                 $amount = $term[$key] ?? 0;
                 $rowTotal += (float) $amount;
-                $pdf->Cell($termWidth, self::ROW_H, $amount ? number_format((float) $amount, 2) : '—', 1, 0, 'R');
+                $pdf->Cell($termWidth, self::ROW_H, $amount ? number_format((float) $amount, 2) : '-', 1, 0, 'R');
             }
             $pdf->Cell($itemWidth, self::ROW_H, number_format($rowTotal, 2), 1, 1, 'R');
         }

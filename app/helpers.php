@@ -15,3 +15,15 @@ if (!function_exists('setting')) {
         return Setting::get($key, $default);
     }
 }
+
+if (!function_exists('kwacha')) {
+    /**
+     * Money as customers read it: K4,500, or K4,500.50 when there are ngwee (one format everywhere).
+     */
+    function kwacha(float|int|string|null $amount): string
+    {
+        $value = (float) str_replace(',', '', (string) ($amount ?? 0));
+
+        return 'K' . number_format($value, fmod($value, 1) ? 2 : 0);
+    }
+}

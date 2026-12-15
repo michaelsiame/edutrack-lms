@@ -4,7 +4,7 @@
 @section('page_title', $assignment->title)
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}">
+<link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}?v={{ filemtime(public_path('assets/css/student-design.css')) }}">
 @endpush
 
 @section('content')
@@ -100,13 +100,22 @@
             </div>
         @endif
 
+        {{-- Stays on the page: a toast faded before people saw their work had arrived. --}}
+        @if(session('assignment_done'))
+            <div role="status" class="od-card mb-6" style="background:#eaf6ee;border:1px solid #a7d7b5;color:#1d5a2e;">
+                <i class="fas fa-check-circle mr-1"></i> {{ session('assignment_done') }}
+            </div>
+        @endif
+
         <!-- Submission Form -->
         @if(!$submission || $submission->status !== 'Graded')
             <div class="od-card">
                 <h3 class="od-h3 mb-5">{{ $submission ? 'Resubmit Assignment' : 'Submit Assignment' }}</h3>
 
-                <form action="{{ route('student.assignments.submit', [$course, $assignment]) }}" method="POST" enctype="multipart/form-data">
+                <form action="{{ route('student.assignments.submit', [$course, $assignment]) }}" method="POST" enctype="multipart/form-data" data-upload-progress>
                     @csrf
+
+                    <div role="alert" data-upload-errors class="mb-5 rounded-lg p-3 text-sm {{ session('assignment_error') ? '' : 'hidden' }}" style="background:#fdecec;border:1px solid #f3b4b4;color:#8a1c1c;">{{ session('assignment_error') }}</div>
 
                     <div class="mb-5">
                         <label for="submission_text" class="block text-sm font-medium mb-1.5" style="color: var(--od-fg);">Your Answer</label>
@@ -124,7 +133,7 @@
                         <input type="file" name="submission_file" id="submission_file"
                             class="w-full px-4 py-3 border rounded-xl text-sm shadow-sm"
                             style="border-color: var(--od-border); background: var(--od-surface); color: var(--od-fg);">
-                        <p class="mt-1.5 text-xs" style="color: var(--od-muted);">Max file size: 50MB</p>
+                        <p class="mt-1.5 text-xs" style="color: var(--od-muted);">Largest file: {{ $assignment->max_file_size_mb ?? 50 }} MB. A bar shows how much has been sent.</p>
                         @error('submission_file')
                             <p class="mt-1.5 text-sm" style="color: var(--od-danger);">{{ $message }}</p>
                         @enderror

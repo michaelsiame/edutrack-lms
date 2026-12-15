@@ -30,5 +30,6 @@
  </div>
  </div>
  </div>
- </body>
+     @if(is_file(public_path('assets/js/feedback.js')))<script src="/assets/js/feedback.js?v={{ filemtime(public_path('assets/js/feedback.js')) }}"></script>@endif
+</body>
 </html>

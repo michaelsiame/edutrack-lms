@@ -19,7 +19,7 @@
  <p class="od-eyebrow" style="color: var(--od-accent);">ABOUT US</p>
  <h1 class="od-h1 mt-2">About Edutrack</h1>
  <p class="od-lead mx-auto mt-4" style="color: color-mix(in oklch, var(--od-surface), transparent 20%);">
- Empowering Zambians through quality computer training and professional education
+ Practical computer courses in Kalomo, with certificates employers recognise
  </p>
  </div>
  </div>
@@ -36,9 +36,8 @@
  </div>
  <h2 class="od-h2 mb-4">Our Mission</h2>
  <p class="od-meta text-base leading-relaxed">
- To provide accessible, high-quality computer training and technical education that empowers
- individuals with industry-relevant skills, enabling them to compete effectively in the digital economy
- and contribute to Zambia's technological advancement.
+ To teach computer skills people use at work, at a price families can manage, so our students
+ can find jobs, run their own businesses and serve their communities.
  </p>
  </div>
 
@@ -190,7 +189,7 @@ $teamMembers = \App\Models\TeamMember::orderBy('display_order')->get();
 <!-- CTA Section -->
 <section class="od-public-cta py-16">
  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
- <h2 class="od-h2 mb-4">Ready to Start Your Journey?</h2>
+ <h2 class="od-h2 mb-4">Ready to start a course?</h2>
  <p class="od-lead mx-auto mb-8" style="color: color-mix(in oklch, var(--od-surface), transparent 20%);">
  Join thousands of students who have transformed their careers through Edutrack's professional programs.
  </p>

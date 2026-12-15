@@ -30,7 +30,7 @@
  @forelse($courses as $course)
  <tr>
  <td>
- <a href="{{ route('admin.courses.show', $course) }}" class="font-medium hover:underline" style="color: var(--od-fg);" title="Open course — manage, preview, gradebook">{{ $course->title }}</a>
+ <a href="{{ route('admin.courses.show', $course) }}" class="font-medium hover:underline" style="color: var(--od-fg);" title="Open the course to manage, preview or mark it">{{ $course->title }}</a>
  </td>
  <td class="od-meta">{{ $course->category?->name ??'N/A' }}</td>
  <td class="od-meta">{{ $course->instructor?->user?->full_name ?? 'N/A' }}</td>
@@ -65,7 +65,7 @@
  </button>
  </form>
  @endif
- <a href="{{ route('admin.courses.show', $course) }}" class="od-btn od-btn-ghost od-btn-sm" title="Open course — manage, preview, gradebook, edit" aria-label="Open course">
+ <a href="{{ route('admin.courses.show', $course) }}" class="od-btn od-btn-ghost od-btn-sm" title="Open the course to manage, preview, mark or edit it" aria-label="Open course">
  <i class="fas fa-arrow-right text-sm"></i>
  </a>
  <form action="{{ route('admin.courses.destroy', $course) }}" method="POST" class="inline" data-confirm="Delete this course">

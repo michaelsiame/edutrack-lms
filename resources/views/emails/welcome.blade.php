@@ -1,7 +1,7 @@
 @extends('emails.layout')
 
 @section('title', 'Welcome to Edutrack LMS')
-@section('subtitle', 'Your journey starts here')
+@section('subtitle', 'Your account is ready')
 
 @section('content')
 <p>Hi {{ $name ?? 'there' }},</p>

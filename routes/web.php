@@ -33,6 +33,31 @@ Route::get('/courses/{course:slug}', [CourseController::class, 'show'])->name('c
 Route::get('/courses/{course:slug}/preview/{lesson}', [CourseController::class, 'previewLesson'])->name('courses.preview');
 Route::get('/search', [App\Http\Controllers\SearchController::class, 'index'])->name('search');
 
+// Exactly the pages search engines should list, each with its own date (standards 26).
+Route::get('/sitemap.xml', function () {
+    $view = fn (string $name) => date('Y-m-d', @filemtime(resource_path('views/'.str_replace('.', '/', $name).'.blade.php')) ?: time());
+    $urls = [
+        [route('home'), $view('home')],
+        [route('courses.index'), optional(\App\Models\Course::where('status', 'published')->max('updated_at'), fn ($d) => substr((string) $d, 0, 10)) ?? date('Y-m-d')],
+        [route('about'), $view('about')],
+        [route('campus'), $view('campus')],
+        [route('contact'), $view('contact')],
+        [route('faq'), $view('faq')],
+        [route('terms'), $view('pages.terms')],
+        [route('privacy'), $view('pages.privacy')],
+    ];
+    foreach (\App\Models\Course::where('status', 'published')->orderBy('title')->get(['slug', 'updated_at']) as $course) {
+        $urls[] = [route('courses.show', $course->slug), optional($course->updated_at)->format('Y-m-d') ?? date('Y-m-d')];
+    }
+
+    $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
+    foreach ($urls as [$loc, $lastmod]) {
+        $xml .= '  <url><loc>'.e($loc).'</loc><lastmod>'.e($lastmod).'</lastmod></url>'."\n";
+    }
+
+    return response($xml.'</urlset>'."\n", 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+})->name('sitemap');
+
 Route::get('/certificates/verify/{code}', [CertificateController::class, 'verify'])->name('certificates.verify');
 
 /*

@@ -4,7 +4,7 @@
 @section('page_title', 'My Analytics')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}">
+<link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}?v={{ filemtime(public_path('assets/css/student-design.css')) }}">
 @endpush
 
 @section('content')
@@ -69,7 +69,7 @@
                                     </div>
                                     <div class="text-right">
                                         <p class="text-sm font-bold od-num" style="color: {{ $attempt->isPassed() ? 'var(--od-green)' : 'var(--od-danger)' }};">
-                                            {{ $attempt->score !== null ? $attempt->score . '%' : '—' }}
+                                            {{ $attempt->score !== null ? $attempt->score . '%' : 'Not marked' }}
                                         </p>
                                         <p class="text-xs od-meta">{{ $attempt->status }}</p>
                                     </div>
@@ -104,7 +104,7 @@
                                             @if($submission->status === 'Graded' && $submission->points_earned !== null)
                                                 {{ $submission->points_earned }}/{{ $submission->assignment->max_points }}
                                             @else
-                                                <span class="od-meta">—</span>
+                                                <span class="od-meta">Not marked</span>
                                             @endif
                                         </p>
                                         <p class="text-xs od-meta">{{ $submission->status }}</p>

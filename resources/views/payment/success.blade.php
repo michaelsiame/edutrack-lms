@@ -3,12 +3,20 @@
 @section('title','Payment Status - Edutrack LMS')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}">
+<link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}?v={{ filemtime(public_path('assets/css/student-design.css')) }}">
 @endpush
+
+@section('info_on_page', '1')
 
 @section('content')
 <div class="min-h-screen flex items-center justify-center py-12 px-4" style="background: var(--od-bg);">
     <div class="max-w-md w-full text-center" x-data="paymentStatus()" x-init="init()">
+        @if(session('info'))
+            {{-- On the page, not a toast: people need this while they find their phone. --}}
+            <div role="status" class="mb-6 rounded-lg p-4 text-sm text-left" style="background:#eef4fb;border:1px solid #b9d3ee;color:#1d4566;">
+                <i class="fas fa-info-circle mr-1"></i> {{ session('info') }}
+            </div>
+        @endif
         <div class="mb-6">
             <template x-if="status === 'pending'">
                 <div class="mx-auto w-20 h-20 rounded-full flex items-center justify-center" style="background: #fef3c7;">

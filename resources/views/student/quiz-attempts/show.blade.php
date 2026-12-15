@@ -4,7 +4,7 @@
 @section('page_title','Quiz Review')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}">
+<link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}?v={{ filemtime(public_path('assets/css/student-design.css')) }}">
 @endpush
 
 @section('content')
@@ -43,7 +43,7 @@
             </div>
         @else
         @unless($revealAnswers ?? true)
-            <div class="od-card mb-6" style="border-left: 4px solid var(--od-accent); background: color-mix(in oklch, var(--od-accent) 6%, transparent);">
+            <div class="od-card mb-6" style="border: 1px solid color-mix(in oklch, var(--od-accent) 35%, transparent); background: color-mix(in oklch, var(--od-accent) 6%, transparent);">
                 <div class="flex items-start gap-3">
                     <i class="fas fa-lock mt-0.5" style="color: var(--od-accent);"></i>
                     <div>
@@ -77,7 +77,7 @@
                     $edge = !$reveal ? 'var(--od-navy)' : ($isCorrect ? 'var(--od-green)' : 'var(--od-danger)');
                     $badgeBg = !$reveal ? 'var(--od-navy-soft)' : ($isCorrect ? 'var(--od-green-soft)' : 'color-mix(in oklch, var(--od-danger) 10%, transparent)');
                 @endphp
-                <div class="od-card overflow-hidden" style="border-left: 4px solid {{ $edge }};">
+                <div class="od-card overflow-hidden" style="border: 1px solid {{ $edge }};">
                     <div class="flex items-start gap-3">
                         <div class="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold od-num"
                              style="background: {{ $badgeBg }}; color: {{ $edge }};">

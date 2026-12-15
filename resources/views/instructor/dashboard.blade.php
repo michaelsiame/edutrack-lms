@@ -39,7 +39,7 @@
 
 <!-- Pending Review -->
 @if($pendingCount > 0)
-<div class="od-card mb-8" style="border-left: 4px solid var(--od-accent);">
+<div class="od-card mb-8" style="border: 1px solid color-mix(in oklch, var(--od-accent) 35%, transparent); background: color-mix(in oklch, var(--od-accent) 5%, transparent);">
     <div class="flex items-center justify-between mb-4">
         <div>
             <p class="od-eyebrow" style="margin:0 0 4px;">ACTION REQUIRED</p>

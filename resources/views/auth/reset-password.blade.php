@@ -3,7 +3,7 @@
 @section('title','Reset Password - Edutrack LMS')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}">
+<link rel="stylesheet" href="{{ asset('assets/css/student-design.css') }}?v={{ filemtime(public_path('assets/css/student-design.css')) }}">
 @endpush
 
 @section('content')
@@ -66,6 +66,7 @@
  <i class="fas fa-eye text-sm"></i>
  </button>
  </div>
+ @include('partials.password-rules', ['rules' => ['length']])
  </div>
 
  <button type="submit" class="od-btn od-btn-primary w-full od-btn-lg">
