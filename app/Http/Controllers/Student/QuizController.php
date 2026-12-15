@@ -88,7 +88,7 @@ class QuizController extends Controller
                     'passed' => $attempts->max('score') !== null
                         && $attempts->max('score') >= ($quiz->passing_score ?? 60),
                     'can_retake' => !$quiz->max_attempts || $completedAttempts->count() < $quiz->max_attempts,
-                    'not_open' => $attempts->where('status', 'In Progress')->isEmpty() ? $quiz->availabilityMessage() : null,
+                    'not_open' => $attempts->where('status', 'In Progress')->isEmpty() ? $quiz->availabilityMessage($studentId) : null,
                     'locked' => $locked,
                 ];
             }
@@ -172,7 +172,7 @@ class QuizController extends Controller
         $attemptsLeft = $quiz->max_attempts ? max(0, $quiz->max_attempts - $completedCount) : null;
 
         // An exam still open to others: show the mark only, not the questions.
-        $examStillOpen = $quiz->exam_mode && $quiz->available_until && $quiz->available_until->isFuture();
+        $examStillOpen = $quiz->exam_mode && ($last = $quiz->lastClosesAt()) && $last->isFuture();
 
         return view('student.quiz-attempts.show', compact('attempt', 'revealAnswers', 'attemptsLeft', 'hasPassed', 'examStillOpen'));
     }
@@ -221,7 +221,7 @@ class QuizController extends Controller
 
         // A quiz with set dates cannot be started outside them. A student who
         // already started keeps going until the time limit.
-        if (!$attempt && ($closedMessage = $quiz->availabilityMessage())) {
+        if (!$attempt && ($closedMessage = $quiz->availabilityMessage($studentId))) {
             return redirect()->route('student.quizzes.index')->with('error', $quiz->title.': '.$closedMessage);
         }
 

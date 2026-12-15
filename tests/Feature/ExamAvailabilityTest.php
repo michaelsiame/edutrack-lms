@@ -190,4 +190,23 @@ class ExamAvailabilityTest extends TestCase
         [$stranger] = $this->exam();
         $this->actingAs($stranger)->get(route('instructor.quizzes.mark-schedule', $exam))->assertForbidden();
     }
+
+    /** 15 Dec 2026: a student locked out on exam night gets the exam again, without reopening it for the class. */
+    public function test_a_closed_exam_can_be_reopened_for_one_student(): void
+    {
+        [$user, $student, $exam] = $this->exam(['available_from' => now()->subDays(2), 'available_until' => now()->subDay()]);
+
+        $this->actingAs($user)->get(route('student.quizzes.take', $exam))->assertRedirect(route('student.quizzes.index'));
+
+        // Someone else's extension does not open it for this student.
+        $exam->update(['extended_until' => [(string) ($student->id + 1000) => now()->addDay()->format('Y-m-d H:i:s')]]);
+        $this->actingAs($user)->get(route('student.quizzes.take', $exam->fresh()))->assertRedirect(route('student.quizzes.index'));
+
+        $exam->update(['extended_until' => [(string) $student->id => now()->addDay()->format('Y-m-d H:i:s')]]);
+        $exam = $exam->fresh();
+        $this->assertFalse($exam->hasClosed($student->id));
+        $this->assertTrue($exam->hasClosed(null));
+        $this->assertTrue($exam->lastClosesAt()->isFuture());
+        $this->actingAs($user)->get(route('student.quizzes.take', $exam))->assertOk()->assertSee('Which copies formatting?');
+    }
 }

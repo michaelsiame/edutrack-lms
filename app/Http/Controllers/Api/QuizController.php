@@ -84,7 +84,7 @@ class QuizController extends Controller
             return response()->json(['success' => false, 'message' => 'Open this exam on the website.'], 403);
         }
 
-        if (!$attempt && ($closedMessage = $quiz->availabilityMessage())) {
+        if (!$attempt && ($closedMessage = $quiz->availabilityMessage($studentId))) {
             return response()->json(['success' => false, 'message' => $closedMessage], 403);
         }
 

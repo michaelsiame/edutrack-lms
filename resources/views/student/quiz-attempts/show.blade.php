@@ -39,7 +39,7 @@
         @if($examStillOpen ?? false)
             <div class="od-card mb-6" role="status">
                 <p class="font-medium text-sm" style="color: var(--od-fg);">Your exam has been submitted.</p>
-                <p class="od-meta mt-1">The questions and your answers will show here after the exam closes on {{ $attempt->quiz->available_until->format('l j F \\a\\t H:i') }}.</p>
+                <p class="od-meta mt-1">The questions and your answers will show here after the exam closes on {{ $attempt->quiz->lastClosesAt()->format('l j F \\a\\t H:i') }}.</p>
             </div>
         @else
         @unless($revealAnswers ?? true)

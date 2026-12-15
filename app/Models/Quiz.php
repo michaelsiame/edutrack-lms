@@ -26,6 +26,7 @@ class Quiz extends Model
         'is_published',
         'exam_mode',
         'excluded_student_ids',
+        'extended_until',
     ];
 
     /** Exam mode: warnings for leaving the page; the leave after the last warning submits the exam. */
@@ -40,6 +41,7 @@ class Quiz extends Model
         'is_published' => 'boolean',
         'exam_mode' => 'boolean',
         'excluded_student_ids' => 'array',
+        'extended_until' => 'array',
         'available_from' => 'datetime',
         'available_until' => 'datetime',
     ];
@@ -71,20 +73,53 @@ class Quiz extends Model
         return $this->available_from && $this->available_from->isFuture();
     }
 
-    /** Closed: available_until has passed. */
-    public function hasClosed(): bool
+    /**
+     * When this quiz closes for one student: their own later time from extended_until (given by staff, e.g. to a
+     * student who could not log in on exam night) when there is one, otherwise available_until for everyone.
+     */
+    public function closesAtFor(?int $studentId): ?\Illuminate\Support\Carbon
     {
-        return $this->available_until && $this->available_until->isPast();
+        $own = $studentId !== null ? ($this->extended_until[(string) $studentId] ?? null) : null;
+        if ($own) {
+            $own = \Illuminate\Support\Carbon::parse($own);
+            if (! $this->available_until || $own->greaterThan($this->available_until)) {
+                return $own;
+            }
+        }
+
+        return $this->available_until;
+    }
+
+    /** The last moment anyone can still be sitting it (the class close or the latest extension). */
+    public function lastClosesAt(): ?\Illuminate\Support\Carbon
+    {
+        $last = $this->available_until;
+        foreach (array_keys($this->extended_until ?? []) as $studentId) {
+            $close = $this->closesAtFor((int) $studentId);
+            if ($close && (! $last || $close->greaterThan($last))) {
+                $last = $close;
+            }
+        }
+
+        return $last;
+    }
+
+    /** Closed: the closing time (this student's own, if they have one) has passed. */
+    public function hasClosed(?int $studentId = null): bool
+    {
+        $close = $this->closesAtFor($studentId);
+
+        return $close && $close->isPast();
     }
 
     /** Why a student cannot start this quiz right now, or null when they can. */
-    public function availabilityMessage(): ?string
+    public function availabilityMessage(?int $studentId = null): ?string
     {
         if ($this->opensLater()) {
             return 'This opens on '.$this->available_from->format('l j F \a\t H:i').'.';
         }
-        if ($this->hasClosed()) {
-            return 'This closed on '.$this->available_until->format('l j F \a\t H:i').'.';
+        if ($this->hasClosed($studentId)) {
+            return 'This closed on '.$this->closesAtFor($studentId)->format('l j F \a\t H:i').'.';
         }
 
         return null;
