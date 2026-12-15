@@ -312,12 +312,24 @@ class QuizController extends Controller
         $attempt = QuizAttempt::where('id', $validated['attempt_id'])
             ->where('quiz_id', $quiz->id)
             ->where('student_id', $this->studentId())
-            ->where('status', 'In Progress')
-            ->firstOrFail();
+            ->first();
+
+        // A second send of the same attempt (a double tap, a slow connection, the browser sending again) used to
+        // land on a "Not Found" page. The first one already counted: show that result instead.
+        if ($attempt && $attempt->status !== 'In Progress') {
+            return redirect()->route('student.quizzes.attempt', $attempt)
+                ->with('success', 'Your answers were already received. This is your result.');
+        }
+        if (! $attempt) {
+            return redirect()->route('student.quizzes.index')
+                ->with('error', 'We could not find that attempt. If you already submitted, your result is on this page.');
+        }
 
         $timeSpent = round($attempt->started_at->diffInMinutes(now()));
         $elapsedSeconds = $attempt->started_at->diffInSeconds(now());
-        if ($quiz->time_limit_minutes && $elapsedSeconds > ($quiz->time_limit_minutes * 60) + 60) {
+        // The page sends the answers itself when the time runs out, so a send that arrives a little late is the
+        // network, not the student. Allow 5 minutes for a slow connection before treating it as abandoned.
+        if ($quiz->time_limit_minutes && $elapsedSeconds > ($quiz->time_limit_minutes * 60) + 300) {
             $attempt->update(['status' => 'Abandoned', 'score' => 0]);
             return redirect()->route('student.quizzes.attempts', $quiz)
                 ->with('error', 'Time limit exceeded. Your attempt has been abandoned.');
@@ -326,6 +338,11 @@ class QuizController extends Controller
         $answers = $validated['answers'] ?? [];
 
         DB::transaction(function () use ($attempt, $quiz, $answers, $timeSpent, $enrollment) {
+            // Two sends arriving together: only the first one marks the attempt.
+            if (QuizAttempt::whereKey($attempt->id)->lockForUpdate()->value('status') !== 'In Progress') {
+                return;
+            }
+
             // Clear any existing answers for this attempt (in case of resubmit)
             QuizAnswer::where('attempt_id', $attempt->id)->delete();
 

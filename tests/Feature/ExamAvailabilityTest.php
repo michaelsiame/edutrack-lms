@@ -209,4 +209,46 @@ class ExamAvailabilityTest extends TestCase
         $this->assertTrue($exam->lastClosesAt()->isFuture());
         $this->actingAs($user)->get(route('student.quizzes.take', $exam))->assertOk()->assertSee('Which copies formatting?');
     }
+
+    /** 15 Dec 2026: students tapped Submit again on a slow connection and got "Not Found". */
+    public function test_sending_the_same_exam_twice_shows_the_first_result(): void
+    {
+        [$user, $student, $exam, $choice, $right, $word] = $this->exam();
+        $this->actingAs($user)->get(route('student.quizzes.take', $exam))->assertOk();
+        $attempt = QuizAttempt::where('quiz_id', $exam->id)->where('student_id', $student->id)->firstOrFail();
+        $send = fn (array $answers) => $this->actingAs($user)->post(route('student.quizzes.submit', $exam), ['attempt_id' => $attempt->id, 'answers' => $answers]);
+
+        $send([$choice->question_id => $right->id, $word->question_id => 'margin'])->assertRedirect(route('student.quizzes.attempt', $attempt));
+        // The second send (different answers even) changes nothing and lands on the same result.
+        $send([$word->question_id => 'wrong'])->assertRedirect(route('student.quizzes.attempt', $attempt))->assertSessionHas('success');
+
+        $this->assertEquals(100.0, (float) $attempt->fresh()->score);
+        $this->assertSame(1, QuizAttempt::where('quiz_id', $exam->id)->count());
+    }
+
+    /** The page sends by itself when time runs out; a slow network must not turn that into a zero. */
+    public function test_a_send_that_arrives_a_little_after_the_time_limit_is_still_marked(): void
+    {
+        [$user, $student, $exam, $choice, $right, $word] = $this->exam();
+        $this->actingAs($user)->get(route('student.quizzes.take', $exam))->assertOk();
+        $attempt = QuizAttempt::where('quiz_id', $exam->id)->where('student_id', $student->id)->firstOrFail();
+        $attempt->update(['started_at' => now()->subMinutes(90)->subSeconds(180)]);
+
+        $this->actingAs($user)->post(route('student.quizzes.submit', $exam), [
+            'attempt_id' => $attempt->id, 'answers' => [$choice->question_id => $right->id, $word->question_id => 'margin'],
+        ])->assertRedirect(route('student.quizzes.attempt', $attempt));
+
+        $this->assertSame('Graded', $attempt->fresh()->status);
+        $this->assertEquals(100.0, (float) $attempt->fresh()->score);
+    }
+
+    public function test_the_exam_page_sends_once_and_shows_that_it_is_sending(): void
+    {
+        [$user, , $exam] = $this->exam();
+        $this->actingAs($user)->get(route('student.quizzes.take', $exam))->assertOk()
+            ->assertSee('Sending your answers')
+            ->assertSee('function sendNow', false)
+            ->assertSee('clearInterval(timerHandle)', false)
+            ->assertSee('assets/js/feedback.js', false);
+    }
 }

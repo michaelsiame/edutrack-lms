@@ -185,6 +185,18 @@
     </div>
 </div>
 
+{{-- Shown from the moment the answers are sent until the result page opens. Students used to see only the
+     browser's own spinner, tapped again, and the timer kept re-sending, so it looked like it never finished. --}}
+<div id="sending-screen" class="fixed inset-0 z-50 hidden items-center justify-center p-4" style="background: rgba(15, 23, 42, .7);" role="alertdialog" aria-modal="true" aria-labelledby="sending-title" aria-describedby="sending-text">
+    <div class="od-card max-w-md w-full text-center">
+        <div class="mx-auto mb-4 h-10 w-10 rounded-full animate-spin" style="border: 4px solid var(--od-border); border-top-color: var(--od-navy);" aria-hidden="true"></div>
+        <h2 id="sending-title" class="text-lg font-semibold mb-2" style="color: var(--od-fg);">Sending your answers</h2>
+        <p id="sending-text" class="text-sm" style="color: var(--od-fg);">Stay on this page. Your result opens here when it is done.</p>
+        <p id="sending-slow" class="text-sm mt-3 hidden" style="color: var(--od-muted);"></p>
+        <button type="button" id="sending-again" class="od-btn od-btn-primary mt-4 hidden" style="min-height: 44px;">Send again</button>
+    </div>
+</div>
+
 @if($quiz->exam_mode)
 <div id="exam-dialog" class="fixed inset-0 z-50 hidden items-center justify-center p-4" style="background: rgba(15, 23, 42, .6);" role="alertdialog" aria-modal="true" aria-labelledby="exam-dialog-title">
     <div class="od-card max-w-md w-full">
@@ -205,14 +217,17 @@ document.addEventListener('DOMContentLoaded', function() {
     const attemptId = {{ $preview ?? false ? 0 : $attempt->id }};
     const storageKey = ({{ ($preview ?? false) ? 'true' : 'false' }} ? 'quiz_preview_' + quizId : 'quiz_draft_' + quizId + '_' + attemptId);
     let submitting = false;
+    let sent = false;          // the answers have gone: nothing may send them again except "Send again"
+    let timerHandle = null;
 
     // Timer
     @if($remainingSeconds)
     let totalSeconds = {{ (int) $remainingSeconds }};
     function updateTimer() {
         if (totalSeconds <= 0) {
-            submitting = true;
-            form.submit();
+            // Stop the clock: it used to call submit every second from here on, restarting the send each time.
+            clearInterval(timerHandle);
+            sendNow('Time is up. Sending your answers.');
             return;
         }
         totalSeconds--;
@@ -223,7 +238,7 @@ document.addEventListener('DOMContentLoaded', function() {
             timerCard.style.animation = 'pulse 1s infinite';
         }
     }
-    setInterval(updateTimer, 1000);
+    timerHandle = setInterval(updateTimer, 1000);
     @endif
 
     // Progress tracking
@@ -307,10 +322,43 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function finishSubmit() {
         submitting = true;
+        // Keep the saved copy until the result page opens: if the send fails, the answers are still on this phone.
         saveDraft();
-        localStorage.removeItem(storageKey);
-        localStorage.removeItem(storageKey + '_time');
     }
+
+    const sendingScreen = document.getElementById('sending-screen');
+    const sendingSlow = document.getElementById('sending-slow');
+    const sendingAgain = document.getElementById('sending-again');
+    let slowTimers = [];
+
+    /** Show that the answers are on their way, lock every submit button, and say so again if it is slow. */
+    function showSending(message) {
+        if (message) document.getElementById('sending-text').textContent = message + ' Stay on this page. Your result opens here when it is done.';
+        sendingScreen.classList.remove('hidden'); sendingScreen.classList.add('flex');
+        document.querySelectorAll('button[type="submit"], #blank-dialog-submit').forEach(b => { b.disabled = true; b.setAttribute('aria-busy', 'true'); });
+        slowTimers.forEach(clearTimeout);
+        sendingSlow.classList.add('hidden'); sendingAgain.classList.add('hidden');
+        slowTimers = [
+            setTimeout(() => { sendingSlow.textContent = 'Still sending. The connection is slow, so this can take a minute. Do not close the page.'; sendingSlow.classList.remove('hidden'); }, 15000),
+            setTimeout(() => { sendingSlow.textContent = 'This is taking very long. Check that your data or Wi-Fi is on, then press Send again. Your answers are kept, and they can only be counted once.'; sendingAgain.classList.remove('hidden'); }, 60000),
+        ];
+    }
+
+    /** Send the answers once. Every path (button, timer, lock-out) comes through here. */
+    function sendNow(message) {
+        if (sent) return;
+        sent = true;
+        clearInterval(timerHandle);
+        finishSubmit();
+        showSending(message);
+        form.submit();
+    }
+
+    // Sending the same attempt twice is safe on the server (the second one shows the first result).
+    sendingAgain.addEventListener('click', function () {
+        showSending('Sending again.');
+        form.submit();
+    });
 
     // Pressing Submit with questions left empty asks first: there is only one
     // try. When time runs out or the exam is locked, the page calls
@@ -318,6 +366,8 @@ document.addEventListener('DOMContentLoaded', function() {
     const blankDialog = document.getElementById('blank-dialog');
     function closeBlankDialog() { blankDialog.classList.add('hidden'); blankDialog.classList.remove('flex'); }
     form.addEventListener('submit', function (e) {
+        // A second tap while the first send is on its way does nothing.
+        if (sent) { e.preventDefault(); return; }
         const blanks = blankQuestions();
         if (blanks.length && form.dataset.blanksOk !== '1') {
             e.preventDefault();
@@ -329,7 +379,10 @@ document.addEventListener('DOMContentLoaded', function() {
             document.getElementById('blank-dialog-back').focus();
             return;
         }
+        sent = true;
+        clearInterval(timerHandle);
         finishSubmit();
+        showSending();
     });
     document.getElementById('blank-dialog-back').addEventListener('click', function () {
         closeBlankDialog();
@@ -344,8 +397,7 @@ document.addEventListener('DOMContentLoaded', function() {
     document.getElementById('blank-dialog-submit').addEventListener('click', function () {
         closeBlankDialog();
         form.dataset.blanksOk = '1';
-        finishSubmit();
-        form.submit();
+        sendNow();
     });
 
     @if($quiz->exam_mode)
@@ -363,12 +415,9 @@ document.addEventListener('DOMContentLoaded', function() {
         let awaySince = null;
 
         function lockAndSubmit(message) {
-            submitting = true;
-            dialogText.textContent = message;
-            document.getElementById('exam-dialog-title').textContent = 'Your exam has been submitted';
-            document.getElementById('exam-dialog-ok').classList.add('hidden');
-            dialog.classList.remove('hidden'); dialog.classList.add('flex');
-            form.submit();
+            if (sent) return;
+            dialog.classList.add('hidden'); dialog.classList.remove('flex');
+            sendNow(message);
         }
 
         // Locked out earlier (for example the page was reloaded): submit what is saved.

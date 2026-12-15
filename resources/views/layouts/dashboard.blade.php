@@ -310,6 +310,8 @@
  <script defer src="{{ asset('assets/js/alpine/alpine.min.js') }}"></script>
  <!-- Session Heartbeat (prevents 419 CSRF expiry during long study sessions) -->
  <script src="{{ asset('assets/js/session-heartbeat.js') }}"></script>
+ {{-- Loading bar, "Please wait" on send buttons, no double sends. ?v= beats the 7-day CDN cache. --}}
+ <script src="{{ asset('assets/js/feedback.js') }}?v={{ filemtime(public_path('assets/js/feedback.js')) }}"></script>
  <!-- Responsive tables: label cells so od-tables stack into cards on phones -->
  <script defer src="{{ asset('assets/js/responsive-tables.js') }}"></script>
  <script>

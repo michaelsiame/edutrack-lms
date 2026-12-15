@@ -257,6 +257,8 @@
     <script defer src="{{ asset('assets/js/alpine/alpine.min.js') }}"></script>
     @auth
     <script src="{{ asset('assets/js/session-heartbeat.js') }}"></script>
+    {{-- Loading bar, "Please wait" on send buttons, no double sends. ?v= beats the 7-day CDN cache. --}}
+    <script src="{{ asset('assets/js/feedback.js') }}?v={{ filemtime(public_path('assets/js/feedback.js')) }}"></script>
     @endauth
     @stack('scripts')
 </body>
