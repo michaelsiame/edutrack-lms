@@ -155,6 +155,28 @@ class DeskAndMergeTest extends TestCase
         $this->assertAuthenticatedAs($keep->fresh());
     }
 
+    /** The July graduates were marked paid and Completed by hand, with no payments: a merge must not undo that. */
+    public function test_a_graduate_marked_paid_and_completed_by_hand_stays_so_after_a_merge(): void
+    {
+        $course = $this->course(2500);
+        $real = $this->person(Role::STUDENT, ['first_name' => 'Protest', 'last_name' => 'Munsanje']);
+        $grad = $this->person(Role::STUDENT, ['first_name' => 'Protest', 'last_name' => 'Munsanje', 'email' => 'p.'.uniqid().'@graduates.edutrackzambia.com']);
+        $mk = fn (User $u, array $f) => Enrollment::create($f + ['user_id' => $u->id, 'student_id' => Student::create(['user_id' => $u->id,
+            'student_number' => 'T'.uniqid(), 'enrollment_date' => now()])->id, 'course_id' => $course->id, 'enrolled_at' => now(), 'amount_paid' => 0]);
+        $kept = $mk($real, ['enrollment_status' => 'Enrolled', 'payment_status' => 'pending', 'certificate_blocked' => true]);
+        $mk($grad, ['enrollment_status' => 'Completed', 'payment_status' => 'completed', 'certificate_blocked' => false,
+            'completion_date' => '2026-07-01', 'certificate_issued' => true, 'final_grade' => 80]);
+
+        app(AccountMergeService::class)->merge($real, $grad);
+
+        $kept->refresh();
+        $this->assertSame('Completed', $kept->enrollment_status);
+        $this->assertSame('completed', $kept->payment_status);
+        $this->assertFalse((bool) $kept->certificate_blocked);
+        $this->assertTrue((bool) $kept->certificate_issued);
+        $this->assertNotNull($kept->completion_date);
+    }
+
     public function test_staff_accounts_are_never_merged(): void
     {
         $admin = $this->person(Role::ADMIN);

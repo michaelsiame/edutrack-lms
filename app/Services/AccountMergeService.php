@@ -74,7 +74,7 @@ class AccountMergeService
 
         DB::transaction(function () use ($keep, $spare) {
             $keepStudent = $this->mergeStudentRecords($keep, $spare);
-            $this->mergeEnrollments($keep, $spare, $keepStudent);
+            $joined = $this->mergeEnrollments($keep, $spare, $keepStudent);
 
             foreach (self::USER_TABLES as $table) {
                 if ($table === 'user_profiles' && DB::table('user_profiles')->where('user_id', $keep->id)->exists()) {
@@ -106,8 +106,14 @@ class AccountMergeService
             $spare->forceFill(['merged_into_id' => $keep->id])->saveQuietly();
             $spare->delete();
 
-            foreach (Enrollment::where('user_id', $keep->id)->get() as $enrollment) {
+            // Fees are worked out again only where payments joined, and a "paid" mark is never taken away:
+            // many graduates were marked paid by hand, with no payment records behind it.
+            foreach ($joined as [$enrollment, $wasPaid]) {
                 $this->payments->recalculateEnrollmentState($enrollment);
+                if ($wasPaid) {
+                    $enrollment->forceFill(['payment_status' => 'completed', 'certificate_blocked' => false])->save();
+                    $enrollment->paymentPlan?->update(['payment_status' => 'completed', 'balance' => 0]);
+                }
             }
         });
 
@@ -144,8 +150,10 @@ class AccountMergeService
         return $keepStudent;
     }
 
-    private function mergeEnrollments(User $keep, User $spare, ?Student $keepStudent): void
+    /** @return array<int, array{0: Enrollment, 1: bool}> joined enrolments that took the spare's payments, and whether either was marked paid */
+    private function mergeEnrollments(User $keep, User $spare, ?Student $keepStudent): array
     {
+        $joined = [];
         foreach (Enrollment::where('user_id', $spare->id)->get() as $spareEnrollment) {
             $keepEnrollment = Enrollment::where('user_id', $keep->id)->where('course_id', $spareEnrollment->course_id)->first();
 
@@ -154,14 +162,45 @@ class AccountMergeService
                 continue;
             }
 
-            // Both were enrolled in this course: everything on the spare's enrolment joins the kept one.
+            // Both were enrolled in this course: everything on the spare's enrolment joins the kept one, and the
+            // kept one takes whichever is further along (a graduate's "Completed", date and grade must not be lost).
+            $rank = fn ($s) => ['Completed' => 4, 'In Progress' => 3, 'Active' => 3, 'Enrolled' => 2][$s] ?? 1;
+            $better = [];
+            if ($rank($spareEnrollment->enrollment_status) > $rank($keepEnrollment->enrollment_status)) {
+                $better['enrollment_status'] = $spareEnrollment->enrollment_status;
+            }
+            foreach (['completion_date', 'certificate_date', 'final_grade', 'intake_id'] as $col) {
+                if ($keepEnrollment->{$col} === null && $spareEnrollment->{$col} !== null) {
+                    $better[$col] = $spareEnrollment->{$col};
+                }
+            }
+            if ($spareEnrollment->certificate_issued && !$keepEnrollment->certificate_issued) {
+                $better['certificate_issued'] = true;
+            }
+            if ((float) $spareEnrollment->progress > (float) $keepEnrollment->progress) {
+                $better['progress'] = $spareEnrollment->progress;
+            }
+            $wasPaid = $keepEnrollment->payment_status === 'completed' || $spareEnrollment->payment_status === 'completed';
+            if ($wasPaid) {
+                $better += ['payment_status' => 'completed', 'certificate_blocked' => false];
+            }
+            if ($better) {
+                $keepEnrollment->forceFill($better)->save();
+            }
+            $paymentsMove = DB::table('payments')->where('enrollment_id', $spareEnrollment->id)->exists();
+
             DB::table('enrollment_payment_plans')->where('enrollment_id', $spareEnrollment->id)->delete();
             foreach (array_diff(self::ENROLLMENT_TABLES, ['enrollment_payment_plans']) as $table) {
                 DB::statement("UPDATE IGNORE `{$table}` SET enrollment_id = ? WHERE enrollment_id = ?", [$keepEnrollment->id, $spareEnrollment->id]);
                 DB::table($table)->where('enrollment_id', $spareEnrollment->id)->delete();
             }
             $spareEnrollment->delete();
+            if ($paymentsMove) {
+                $joined[] = [$keepEnrollment->fresh(), $wasPaid];
+            }
         }
+
+        return $joined;
     }
 
     /**
