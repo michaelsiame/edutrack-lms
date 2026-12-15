@@ -18,6 +18,9 @@
  <p class="mt-2 text-sm od-meta">
  Enter your email and we'll send you a reset link
  </p>
+ <p class="mt-1 text-sm od-meta">
+ Joined with Google? Use this to set a password, then you can sign in with your email too.
+ </p>
  </div>
 
  {{-- Card --}}

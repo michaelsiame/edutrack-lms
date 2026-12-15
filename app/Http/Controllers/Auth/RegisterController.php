@@ -26,9 +26,12 @@ class RegisterController extends Controller
             'first_name' => 'required|string|max:50',
             'last_name' => 'required|string|max:50',
             'username' => 'required|string|max:50|unique:users',
-            'email' => 'required|string|email|max:100|unique:users',
+            // rfc,filter: refuses addresses with no proper domain, such as "name@surname" (one got in on 14 Dec 2026)
+            'email' => 'required|string|email:rfc,filter|max:100|unique:users',
             'phone' => 'nullable|string|max:20',
             'password' => ['required', 'confirmed', Rules\Password::defaults()->min(8)->mixedCase()->numbers()],
+        ], [
+            'email.email' => 'Enter your full email address, for example name@gmail.com. We send your login link there.',
         ]);
 
         $verificationToken = Str::random(64);

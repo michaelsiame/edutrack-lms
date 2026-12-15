@@ -53,8 +53,11 @@ class LoginController extends Controller
             return redirect()->intended(route('dashboard'));
         }
 
+        // Accounts made with "Sign in with Google" have a random password nobody knows, so a plain "do not match"
+        // sent those students round in circles. The hint goes on every failure (it does not reveal which emails
+        // have accounts).
         throw ValidationException::withMessages([
-            'email' => ['The provided credentials do not match our records.'],
+            'email' => ['That email and password do not match. If you joined with Google, press Sign in with Google below, or use "Forgot password?" to set a password.'],
         ]);
     }
 

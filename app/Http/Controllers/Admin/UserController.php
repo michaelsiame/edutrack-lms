@@ -26,7 +26,7 @@ class UserController extends Controller
     {
         $validated = $request->validate([
             'username' => 'required|string|max:255|unique:users',
-            'email' => 'required|email|max:255|unique:users',
+            'email' => 'required|email:rfc,filter|max:255|unique:users',
             'first_name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
             'phone' => 'nullable|string|max:20',
@@ -71,7 +71,7 @@ class UserController extends Controller
     {
         $validated = $request->validate([
             'username' => 'required|string|max:255|unique:users,username,' . $user->id,
-            'email' => 'required|email|max:255|unique:users,email,' . $user->id,
+            'email' => 'required|email:rfc,filter|max:255|unique:users,email,' . $user->id,
             'first_name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
             'phone' => 'nullable|string|max:20',

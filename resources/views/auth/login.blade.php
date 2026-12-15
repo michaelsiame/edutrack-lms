@@ -22,6 +22,12 @@
 
  {{-- Card --}}
  <div class="od-auth-card">
+ @if(session('google_error'))
+ {{-- Stays on the page (a toast vanished, so a failed Google sign-in looked like the page just reloaded) --}}
+ <div role="alert" class="mb-5 rounded-lg p-3 text-sm" style="background: #fdecec; border: 1px solid #f3b4b4; color: #8a1c1c;">
+ <i class="fas fa-exclamation-circle mr-1"></i> {{ session('google_error') }}
+ </div>
+ @endif
  <form class="space-y-5" action="{{ route('login') }}" method="POST">
  @csrf
 
@@ -96,6 +102,13 @@
  </div>
 
  {{-- Google Button --}}
+ @php($inAppBrowser = (bool) preg_match('/FBAN|FBAV|FB_IAB|Instagram|WhatsApp|; wv\)/i', (string) request()->userAgent()))
+ @if($inAppBrowser)
+ <p class="mt-5 rounded-lg p-3 text-sm" style="background: #fff8e6; border: 1px solid #f0d58a; color: #6b4e00;">
+ <i class="fas fa-info-circle mr-1"></i>
+ You opened this page inside an app. Google sign-in often fails here: open <strong>edutrackzambia.com</strong> in Chrome or your phone's browser first, or sign in with your email and password above.
+ </p>
+ @endif
  <div class="mt-5">
  <a href="{{ route('google.login') }}"
  class="od-btn od-btn-secondary w-full">

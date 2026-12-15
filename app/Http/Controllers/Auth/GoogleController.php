@@ -18,14 +18,34 @@ class GoogleController extends Controller
 
     public function callback()
     {
+        // The person pressed Cancel on Google's page.
+        if (request('error') === 'access_denied') {
+            return redirect()->route('login')->with('google_error',
+                'Google sign-in was cancelled. Press Sign in with Google again, or use your email and password.');
+        }
+
         try {
             $googleUser = Socialite::driver('google')->user();
+        } catch (\Laravel\Socialite\Two\InvalidStateException $e) {
+            // The sign-in started in one browser and came back in another. This is what happens when the site is
+            // opened inside WhatsApp or Facebook: Google finishes in Chrome, which never saw the start. It used to
+            // send people back to the login page with only a passing toast, so it looked like the page just reloaded.
+            \Illuminate\Support\Facades\Log::warning('Google sign-in came back to a different browser', [
+                'agent' => substr((string) request()->userAgent(), 0, 200),
+            ]);
+
+            return redirect()->route('login')->with('google_error',
+                'Google sign-in did not finish. This happens when edutrackzambia.com is opened inside WhatsApp or Facebook. '
+                .'Open edutrackzambia.com in Chrome (or your phone\'s browser) and press Sign in with Google there, '
+                .'or sign in with your email and password.');
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::error('Google OAuth callback failed', [
                 'error' => $e->getMessage(),
                 'request' => request()->only(['error', 'error_description', 'state']),
             ]);
-            return redirect()->route('login')->with('error', 'Google authentication failed. Please try again or use email login.');
+
+            return redirect()->route('login')->with('google_error',
+                'Google sign-in did not work this time. Please try again, or sign in with your email and password.');
         }
 
         $user = User::where('google_id', $googleUser->id)
@@ -60,7 +80,7 @@ class GoogleController extends Controller
 
         if ($user->status !== 'active') {
             return redirect()->route('login')
-                ->with('error', 'Your account has been suspended. Please contact support.');
+                ->with('google_error', 'Your account has been suspended. Please contact support.');
         }
 
         Auth::login($user);
