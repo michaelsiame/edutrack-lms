@@ -59,7 +59,7 @@
 
     {{-- Phone: timer and progress stay pinned at the top while scrolling --}}
     <div class="lg:hidden sticky -top-4 md:-top-6 z-30 -mx-4 md:-mx-6 px-4 md:px-6 py-2 mb-4 flex items-center justify-between gap-3" style="background: var(--od-surface); border-bottom: 1px solid var(--od-border);">
-        <span class="text-sm" style="color: var(--od-fg);"><span class="js-answered od-num font-semibold">0</span> of {{ $total }} answered</span>
+        <span class="text-sm" style="color: var(--od-fg);"><span class="js-answered od-num font-semibold">0</span> of {{ $total }} answered <span class="js-saved block text-xs" style="color: var(--od-fg-soft);" aria-live="polite"></span></span>
         @if($quiz->time_limit_minutes)
             <span class="inline-flex items-center gap-2 text-base font-bold tabular-nums od-num js-timer" style="color: var(--od-danger);" aria-label="Time remaining">
                 <i class="fas fa-clock text-sm" aria-hidden="true"></i><span>{{ floor($remainingSeconds / 60) }}:{{ str_pad($remainingSeconds % 60, 2, '0', STR_PAD_LEFT) }}</span>
@@ -149,7 +149,7 @@
 
             <div class="od-card">
                 <div class="flex items-center justify-between text-sm mb-2" style="color: var(--od-fg);">
-                    <span><span class="js-answered od-num font-semibold" id="current-q">0</span> of {{ $total }} answered</span>
+                    <span><span class="js-answered od-num font-semibold" id="current-q">0</span> of {{ $total }} answered <span class="js-saved block text-xs" style="color: var(--od-fg-soft);" aria-live="polite"></span></span>
                 </div>
                 <div class="od-progress-bar mb-4"><div id="quiz-progress" class="od-progress-bar-fill" style="width: 0%"></div></div>
                 <p class="od-meta mb-2">Go to a question</p>
@@ -317,8 +317,57 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
+    // Save to the server as the student goes, so a phone that loses its copy, or a page reopened
+    // after the time ran out, still has every answer counted (18 Dec 2026: an exam arrived blank).
+    const saveUrl = {!! json_encode($preview ?? false ? null : route('student.quizzes.save', [$quiz, $attempt])) !!};
+    let serverTimer = null;
+    let lastSent = '';
+    function answersBody() {
+        const body = new FormData();
+        body.append('_token', document.querySelector('input[name=_token]').value);
+        for (const [key, value] of new FormData(form).entries()) {
+            if (key.startsWith('answers[')) body.append(key, value);
+        }
+        return body;
+    }
+    function bodyKey(body) {
+        return JSON.stringify([...body.entries()].filter(([k]) => k !== '_token'));
+    }
+    function showSaved(text) {
+        document.querySelectorAll('.js-saved').forEach(el => el.textContent = text);
+    }
+    function saveToServer(force) {
+        if (!saveUrl || sent) return;
+        const body = answersBody();
+        const key = bodyKey(body);
+        if (!force && key === lastSent) return;
+        fetch(saveUrl, { method: 'POST', body, headers: { 'Accept': 'application/json' }, credentials: 'same-origin', keepalive: true })
+            .then(r => r.ok ? r.json() : null)
+            .then(d => {
+                if (d && d.saved) { lastSent = key; showSaved('Saved at ' + d.at); }
+                else showSaved('Not saved yet. Keep going; we will try again.');
+            })
+            .catch(() => showSaved('Not saved yet. Check your data or Wi-Fi.'));
+    }
+    function queueServerSave() {
+        clearTimeout(serverTimer);
+        serverTimer = setTimeout(() => saveToServer(false), 1500);
+    }
+    form.addEventListener('change', () => { saveDraft(); queueServerSave(); });
+    form.addEventListener('input', queueServerSave);
+    // Leaving the page (another app, screen off): send what there is straight away.
+    document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'hidden' && saveUrl && !sent) {
+            const body = answersBody();
+            if (bodyKey(body) !== lastSent && navigator.sendBeacon(saveUrl, body)) lastSent = bodyKey(body);
+        }
+    });
+
     restoreDraft();
+    // Answers brought back from this phone go to the server too.
+    saveToServer(true);
     setInterval(saveDraft, 30000);
+    setInterval(() => saveToServer(false), 30000);
 
     function finishSubmit() {
         submitting = true;

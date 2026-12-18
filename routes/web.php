@@ -395,6 +395,7 @@ Route::prefix('student')->middleware(['auth', 'student'])->name('student.')->gro
     Route::get('/quizzes', [App\Http\Controllers\Student\QuizController::class, 'index'])->name('quizzes.index');
     Route::get('/quizzes/{quiz}/take', [App\Http\Controllers\Student\QuizController::class, 'take'])->name('quizzes.take');
     Route::post('/quizzes/{quiz}/attempts/{attempt}/left', [App\Http\Controllers\Student\QuizController::class, 'left'])->name('quizzes.left')->middleware('throttle:60,1');
+    Route::post('/quizzes/{quiz}/attempts/{attempt}/save', [App\Http\Controllers\Student\QuizController::class, 'saveDraft'])->name('quizzes.save')->middleware('throttle:120,1');
     Route::get('/courses/{course}/lessons/{lesson}/download', [App\Http\Controllers\Student\LearningController::class, 'download'])->name('learning.download');
     Route::match(['get', 'post'], '/quizzes/{quiz}/submit', [App\Http\Controllers\Student\QuizController::class, 'submit'])->name('quizzes.submit');
     Route::get('/quizzes/{quiz}/attempts', [App\Http\Controllers\Student\QuizController::class, 'attempts'])->name('quizzes.attempts');

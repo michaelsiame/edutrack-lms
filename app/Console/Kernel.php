@@ -21,6 +21,9 @@ class Kernel extends ConsoleKernel
         // End expired live sessions every 15 minutes
         $schedule->command('sessions:end-expired')->everyFifteenMinutes();
 
+        // Exams left open after their time: mark the answers saved as the student went.
+        $schedule->command('quiz-attempts:close-expired')->everyFiveMinutes();
+
         // Poll Lenco for pending payments every 10 minutes (webhook fallback)
         $schedule->command('lenco:poll-payments --hours=48 --limit=50')->everyTenMinutes();
 

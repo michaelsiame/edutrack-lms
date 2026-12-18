@@ -251,16 +251,10 @@ class QuizController extends Controller
             $remainingSeconds = max(0, ($quiz->time_limit_minutes * 60) - $elapsed);
 
             if ($remainingSeconds <= 0) {
-                // Time expired — auto-submit empty attempt
-                $attempt->update([
-                    'submitted_at' => now(),
-                    'completed_at' => now(),
-                    'status' => 'Graded',
-                    'score' => 0,
-                    'time_spent_minutes' => $quiz->time_limit_minutes,
-                ]);
-                return redirect()->route('student.quizzes.attempts', $quiz)
-                    ->with('error', 'Your time has expired. The quiz was submitted automatically.');
+                // Time is up: mark the answers saved as the student went (it used to give 0).
+                $attempt->finish($attempt->answersToMark([]), $quiz->time_limit_minutes);
+                return redirect()->route('student.quizzes.attempt', $attempt)
+                    ->with('error', 'Your time ran out, so your exam was sent with the answers saved before then.');
             }
         }
 
@@ -285,6 +279,33 @@ class QuizController extends Controller
         }
 
         return response()->json(['count' => $attempt->leave_count, 'locked' => $attempt->locked_out, 'warnings' => Quiz::EXAM_WARNINGS]);
+    }
+
+    /**
+     * Save the answers so far, as the student goes. Only while the attempt is open and within its
+     * time (plus 5 minutes for a slow connection). Marking uses these if the final send never comes.
+     */
+    public function saveDraft(Request $request, Quiz $quiz, QuizAttempt $attempt)
+    {
+        abort_unless($attempt->quiz_id === $quiz->id && $attempt->student_id === $this->studentId(), 403);
+        if ($attempt->status !== 'In Progress') {
+            return response()->json(['saved' => false, 'reason' => 'closed'], 409);
+        }
+        if ($quiz->time_limit_minutes && $attempt->started_at->diffInSeconds(now()) > ($quiz->time_limit_minutes * 60) + 300) {
+            return response()->json(['saved' => false, 'reason' => 'time'], 409);
+        }
+
+        $questionIds = $quiz->questions()->pluck('questions.question_id')->map(fn ($id) => (string) $id)->all();
+        $answers = [];
+        foreach ((array) $request->input('answers', []) as $qid => $value) {
+            if (in_array((string) $qid, $questionIds, true) && is_scalar($value) && trim((string) $value) !== '') {
+                $answers[(string) $qid] = mb_substr((string) $value, 0, 20000);
+            }
+        }
+
+        $attempt->update(['draft_answers' => $answers, 'draft_saved_at' => now()]);
+
+        return response()->json(['saved' => true, 'count' => count($answers), 'at' => now()->format('H:i')]);
     }
 
     public function submit(Request $request, Quiz $quiz)
@@ -330,44 +351,15 @@ class QuizController extends Controller
         // The page sends the answers itself when the time runs out, so a send that arrives a little late is the
         // network, not the student. Allow 5 minutes for a slow connection before treating it as abandoned.
         if ($quiz->time_limit_minutes && $elapsedSeconds > ($quiz->time_limit_minutes * 60) + 300) {
-            $attempt->update(['status' => 'Abandoned', 'score' => 0]);
-            return redirect()->route('student.quizzes.attempts', $quiz)
-                ->with('error', 'Time limit exceeded. Your attempt has been abandoned.');
+            // Too late for this send to count, but the answers saved in time still do.
+            $attempt->finish($attempt->answersToMark([]), $quiz->time_limit_minutes);
+            return redirect()->route('student.quizzes.attempt', $attempt)
+                ->with('error', 'This arrived after the time limit, so your exam was marked with the answers saved before then.');
         }
 
-        $answers = $validated['answers'] ?? [];
+        $answers = $attempt->answersToMark($validated['answers'] ?? []);
 
-        DB::transaction(function () use ($attempt, $quiz, $answers, $timeSpent, $enrollment) {
-            // Two sends arriving together: only the first one marks the attempt.
-            if (QuizAttempt::whereKey($attempt->id)->lockForUpdate()->value('status') !== 'In Progress') {
-                return;
-            }
-
-            // Clear any existing answers for this attempt (in case of resubmit)
-            QuizAnswer::where('attempt_id', $attempt->id)->delete();
-
-            $result = $quiz->mark($answers);
-            foreach ($result['rows'] as $row) {
-                QuizAnswer::create([
-                    'attempt_id' => $attempt->id,
-                    'question_id' => $row['question']->question_id,
-                    'selected_option_id' => $row['selected_option_id'],
-                    'answer_text' => $row['answer_text'],
-                    'is_correct' => $row['is_correct'],
-                    'points_earned' => $row['points_earned'],
-                ]);
-            }
-
-            $attempt->update([
-                'submitted_at' => now(),
-                'completed_at' => now(),
-                'status' => $result['has_essay'] ? 'Submitted' : 'Graded',
-                'score' => $result['score'],
-                'time_spent_minutes' => $timeSpent,
-            ]);
-
-            app(\App\Services\GradeAggregationService::class)->recalculateFinalGrade($enrollment);
-        });
+        $attempt->finish($answers, (int) $timeSpent);
 
         return redirect()->route('student.quizzes.attempt', $attempt);
     }
